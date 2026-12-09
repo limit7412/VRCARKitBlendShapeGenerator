@@ -152,6 +152,7 @@ namespace ARKitBlendShapeGenerator.Tests
         public void Build_CoversEveryMappingInTheTable()
         {
             var mappings = ARKitMappingTable.GetMappings();
+            mappings.AddRange(UnifiedExpressionsOnlyTable.GetMappings());
             var categories = AutoMappingSummary.Build();
 
             var shown = new HashSet<string>(
@@ -178,6 +179,9 @@ namespace ARKitBlendShapeGenerator.Tests
                 AutoMappingSummary.FindUncategorizedNames(mappings),
                 Is.EqualTo(new[] { "notAnArkitName" }));
             Assert.That(AutoMappingSummary.FindUncategorizedNames(ARKitMappingTable.GetMappings()), Is.Empty);
+            Assert.That(
+                AutoMappingSummary.FindUncategorizedNames(UnifiedExpressionsOnlyTable.GetMappings()),
+                Is.Empty);
         }
 
         [Test]
@@ -189,7 +193,10 @@ namespace ARKitBlendShapeGenerator.Tests
 
             Assert.That(
                 keys,
-                Is.EqualTo(new[] { "eye", "eye_look", "brow", "mouth", "cheek", "nose", "tongue" }));
+                Is.EqualTo(new[]
+                {
+                    "eye", "eye_look", "brow", "mouth", "cheek", "nose", "tongue", "unified_expressions_only",
+                }));
         }
 
         [Test]
@@ -200,6 +207,7 @@ namespace ARKitBlendShapeGenerator.Tests
             var shown = new HashSet<string>(
                 categories.SelectMany(category => category.Entries).Select(entry => entry.ArkitName));
             var missing = ProceduralMouthShapeGenerator.TargetShapeNames
+                .Concat(ProceduralMouthShapeGenerator.UnifiedExpressionsOnlyTargetShapeNames)
                 .Where(name => !shown.Contains(name))
                 .ToArray();
 

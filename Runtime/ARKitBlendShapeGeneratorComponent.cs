@@ -43,6 +43,9 @@ namespace ARKitBlendShapeGenerator
         [Tooltip("Naming of the generated blend shapes. ARKit is the current standard for Jerry's Templates. Unified Expressions and Both are for VRChat's native face tracking (High Fidelity Face Tracking)")]
         public BlendShapeNaming outputNaming = BlendShapeNaming.ARKit;
 
+        [Tooltip("Additionally generate blend shapes for the Unified Expressions keys that have no ARKit counterpart (pupil, cheek suck, tongue, etc.), by name matching, auto mapping and procedural generation. Only takes effect while Output Naming is Unified Expressions or Both. Custom mappings that target these names are generated regardless of this setting")]
+        public bool generateUnifiedExpressionsOnlyShapes = false;
+
         [Tooltip("Write a Blendshapes Set for VRChat's native face tracking into the Avatar Descriptor at build time, mapping each tracking key to the generated blend shapes, and register the target mesh as a face tracking mesh. Requires a VRChat SDK with native face tracking; on older SDKs nothing is written")]
         public bool writeFaceTrackingBlendshapesSet = false;
 
@@ -197,6 +200,74 @@ namespace ARKitBlendShapeGenerator
         UnifiedExpressions,
         [Tooltip("Both ARKit and Unified Expressions names (the unused set is left for tools such as AAO: Avatar Optimizer to remove)")]
         Both
+    }
+
+    /// <summary>
+    /// ARKitに対応する形が無く、Unified Expressionsにだけあるトラッキングキーの名前の定義。
+    ///
+    /// VRChatのネイティブフェイストラッキングが受け取るキーのうち、ARKit名の候補を持たないもの。
+    /// 名前はキー名（VRCAvatarDescriptor.FaceTrackingKey の名前）そのもので、ARKit名と違い先頭が大文字。
+    /// カスタムマッピングの生成先と、「UE専用シェイプキーを追加で生成する」の対象になる
+    /// </summary>
+    public static class UnifiedExpressionsOnlyBlendShapeNames
+    {
+        // 瞳孔
+        public static readonly string[] Pupil = {
+            "EyeDilationLeft", "EyeDilationRight",
+            "EyeConstrictLeft", "EyeConstrictRight"
+        };
+
+        // 鼻
+        public static readonly string[] Nose = {
+            "NasalDilationLeft", "NasalDilationRight",
+            "NasalConstrictLeft", "NasalConstrictRight"
+        };
+
+        // 頬
+        public static readonly string[] Cheek = {
+            "CheekSuckLeft", "CheekSuckRight"
+        };
+
+        // 顎
+        public static readonly string[] Jaw = {
+            "JawBackward", "JawClench", "JawMandibleRaise"
+        };
+
+        // 口
+        public static readonly string[] Mouth = {
+            "LipSuckCornerLeft", "LipSuckCornerRight",
+            "MouthUpperDeepenLeft", "MouthUpperDeepenRight",
+            "MouthTightenerLeft", "MouthTightenerRight"
+        };
+
+        // 舌
+        public static readonly string[] Tongue = {
+            "TongueUp", "TongueDown", "TongueLeft", "TongueRight",
+            "TongueRoll", "TongueBendDown", "TongueCurlUp", "TongueSquish", "TongueFlat",
+            "TongueTwistLeft", "TongueTwistRight"
+        };
+
+        // 喉・首
+        public static readonly string[] Throat = {
+            "SoftPalateClose", "ThroatSwallow",
+            "NeckFlexLeft", "NeckFlexRight"
+        };
+
+        /// <summary>
+        /// 全ての名前を取得
+        /// </summary>
+        public static string[] GetAll()
+        {
+            var all = new List<string>();
+            all.AddRange(Pupil);
+            all.AddRange(Nose);
+            all.AddRange(Cheek);
+            all.AddRange(Jaw);
+            all.AddRange(Mouth);
+            all.AddRange(Tongue);
+            all.AddRange(Throat);
+            return all.ToArray();
+        }
     }
 
     /// <summary>

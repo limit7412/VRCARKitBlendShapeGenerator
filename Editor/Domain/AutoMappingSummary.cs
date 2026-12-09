@@ -83,6 +83,7 @@ namespace ARKitBlendShapeGenerator.Domain
             ("cheek", ARKitBlendShapeNames.Cheek),
             ("nose", ARKitBlendShapeNames.Nose),
             ("tongue", ARKitBlendShapeNames.Tongue),
+            ("unified_expressions_only", UnifiedExpressionsOnlyBlendShapeNames.GetAll()),
         };
 
         /// <summary>
@@ -90,7 +91,14 @@ namespace ARKitBlendShapeGenerator.Domain
         /// </summary>
         public static IReadOnlyList<AutoMappingCategory> Build()
         {
-            return Build(ARKitMappingTable.GetMappings(), ProceduralMouthShapeGenerator.TargetShapeNames);
+            // UE専用キーは設定がオンのときだけ生成されるが、一覧は参照用なので設定によらず載せる
+            var mappings = ARKitMappingTable.GetMappings();
+            mappings.AddRange(UnifiedExpressionsOnlyTable.GetMappings());
+
+            var proceduralTargets = new List<string>(ProceduralMouthShapeGenerator.TargetShapeNames);
+            proceduralTargets.AddRange(ProceduralMouthShapeGenerator.UnifiedExpressionsOnlyTargetShapeNames);
+
+            return Build(mappings, proceduralTargets);
         }
 
         internal static IReadOnlyList<AutoMappingCategory> Build(
@@ -160,7 +168,7 @@ namespace ARKitBlendShapeGenerator.Domain
         }
 
         /// <summary>
-        /// ARKitBlendShapeNamesのどのカテゴリにも属さないARKit名を返す。
+        /// ARKitBlendShapeNamesとUnifiedExpressionsOnlyBlendShapeNamesのどのカテゴリにも属さない名前を返す。
         /// ここに何か入るとその名前は一覧から漏れるため、テストで検出する
         /// </summary>
         internal static IReadOnlyList<string> FindUncategorizedNames(IReadOnlyList<ARKitMapping> mappings)

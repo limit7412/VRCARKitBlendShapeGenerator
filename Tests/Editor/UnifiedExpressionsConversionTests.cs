@@ -118,6 +118,74 @@ namespace ARKitBlendShapeGenerator.Tests
                 null);
             Assert.That(method, Is.Not.Null);
             Assert.That(method.ReturnType, Is.EqualTo(typeof(string[])));
+
+            var generateMethod = type.GetMethod(
+                "GenerateUnifiedExpressionsOnlyShapes",
+                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static,
+                null,
+                new[] { typeof(SkinnedMeshRenderer) },
+                null);
+            Assert.That(generateMethod, Is.Not.Null);
+            Assert.That(generateMethod.ReturnType, Is.EqualTo(typeof(string[])));
+        }
+
+        [Test]
+        public void ComponentField_IsWhatTheManagerLooksUp()
+        {
+            // Managerはビルド用の複製の上で、この名前のフィールドをオンにする
+            var field = typeof(ARKitBlendShapeGeneratorComponent).GetField("generateUnifiedExpressionsOnlyShapes");
+
+            Assert.That(field, Is.Not.Null);
+            Assert.That(field.FieldType, Is.EqualTo(typeof(bool)));
+        }
+
+        [Test]
+        public void GenerateUnifiedExpressionsOnlyShapes_AddsPupilShapes_OnACopyOfTheMesh()
+        {
+            var renderer = CreateRenderer("eyeBlinkLeft", "瞳小");
+            var original = renderer.sharedMesh;
+
+            var generated = UnifiedExpressionsConversion.GenerateUnifiedExpressionsOnlyShapes(renderer);
+
+            // ARKit名からの変換（EyeClosedLeft）は行わない
+            Assert.That(generated, Is.EquivalentTo(new[] { "EyeConstrictLeft", "EyeConstrictRight" }));
+            Assert.That(renderer.sharedMesh, Is.Not.SameAs(original));
+            _created.Add(renderer.sharedMesh);
+            Assert.That(
+                ShapeNames(renderer.sharedMesh),
+                Is.EqualTo(new[] { "eyeBlinkLeft", "瞳小", "EyeConstrictLeft", "EyeConstrictRight" }));
+            Assert.That(ShapeNames(original), Is.EqualTo(new[] { "eyeBlinkLeft", "瞳小" }));
+        }
+
+        [Test]
+        public void GenerateUnifiedExpressionsOnlyShapes_AddsProceduralShapes_WhenMouthRegionIsFound()
+        {
+            var renderer = CreateRenderer("vrc.v_aa");
+
+            var generated = UnifiedExpressionsConversion.GenerateUnifiedExpressionsOnlyShapes(renderer);
+            _created.Add(renderer.sharedMesh);
+
+            Assert.That(generated, Contains.Item("JawBackward"));
+            // ARKit名の手続き的生成（JawForwardなど）は、この経路では行わない
+            Assert.That(generated, Has.No.Member("JawForward"));
+        }
+
+        [Test]
+        public void GenerateUnifiedExpressionsOnlyShapes_KeepsMesh_WhenNothingToAdd()
+        {
+            var renderer = CreateRenderer("eyeBlinkLeft", "まばたき");
+            var original = renderer.sharedMesh;
+
+            var generated = UnifiedExpressionsConversion.GenerateUnifiedExpressionsOnlyShapes(renderer);
+
+            Assert.That(generated, Is.Empty);
+            Assert.That(renderer.sharedMesh, Is.SameAs(original));
+        }
+
+        [Test]
+        public void GenerateUnifiedExpressionsOnlyShapes_ReturnsEmpty_WhenRendererIsNull()
+        {
+            Assert.That(UnifiedExpressionsConversion.GenerateUnifiedExpressionsOnlyShapes(null), Is.Empty);
         }
     }
 }

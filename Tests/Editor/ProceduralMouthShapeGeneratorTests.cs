@@ -308,6 +308,14 @@ namespace ARKitBlendShapeGenerator.Tests
                     Is.True,
                     arkitName);
             }
+
+            foreach (var keyName in ProceduralMouthShapeGenerator.UnifiedExpressionsOnlyTargetShapeNames)
+            {
+                Assert.That(
+                    ProceduralMouthShapeGenerator.TryBuildDeltaVertices(context, keyName, options, out _),
+                    Is.True,
+                    keyName);
+            }
         }
 
         // アバターは+Zを向いている前提。左右分割の規約に合わせ、mouthLeftは-X方向へ動く

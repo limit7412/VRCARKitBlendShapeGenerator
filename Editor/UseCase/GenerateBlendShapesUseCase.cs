@@ -160,6 +160,54 @@ namespace ARKitBlendShapeGenerator.UseCase
         }
 
         /// <summary>
+        /// ARKitに対応する形が無いUnified Expressionsのキー（UE専用キー）のシェイプキーを書き足す（ビルド用）。
+        ///
+        /// コンポーネントを介さず、UE専用キーの自動マッピングと手続き的生成だけを行う。
+        /// ARKit名のシェイプキーの生成と、既存ARKitシェイプキーのUE名への変換は行わない
+        /// （後者は<see cref="ConvertArkitToUnifiedExpressions"/>の役割）。
+        /// コンポーネントの設定が無いので、オプションは既定値（左右分割あり、強度1.0）にする。
+        /// 既にある名前は上書きせず、大文字小文字だけが違う名前で既にあるキーも生成しない。
+        /// 書き足すものが1つも無ければメッシュを差し替えずに空の一覧を返す。
+        /// 書き足したときはメッシュを複製してレンダラーへ差し替える。元のメッシュアセットは変えない
+        /// </summary>
+        public static List<string> GenerateUnifiedExpressionsOnlyShapes(SkinnedMeshRenderer renderer)
+        {
+            if (renderer == null || renderer.sharedMesh == null)
+            {
+                return new List<string>();
+            }
+
+            var sourceMesh = renderer.sharedMesh;
+            var generatedMesh = Object.Instantiate(sourceMesh);
+            generatedMesh.name = sourceMesh.name;
+            var options = new BlendShapeGenerationOptions
+            {
+                OutputNaming = BlendShapeNaming.UnifiedExpressions,
+                GenerateUnifiedExpressionsOnlyShapes = true,
+                EnableProceduralUnifiedExpressionsOnlyShapes = true,
+                ConvertExistingArkitShapes = false,
+            };
+
+            var result = BlendShapeGenerationEngine.Generate(
+                new UnityMeshRepository(sourceMesh),
+                new UnityMeshRepository(generatedMesh),
+                new List<CustomBlendShapeMapping>(),
+                UnifiedExpressionsOnlyTable.GetMappings(),
+                options,
+                UnityDebugLogger.Instance,
+                targetIsSourceCopy: true);
+
+            if (result.GeneratedShapes.Count == 0)
+            {
+                Object.DestroyImmediate(generatedMesh);
+                return result.GeneratedShapes;
+            }
+
+            renderer.sharedMesh = generatedMesh;
+            return result.GeneratedShapes;
+        }
+
+        /// <summary>
         /// ネイティブフェイストラッキングのBlendshapes SetをAvatar Descriptorへ書き込む。
         ///
         /// 生成後のメッシュにあるシェイプキー名から、トラッキングキーごとの割り当てを決めて書く。
@@ -182,7 +230,14 @@ namespace ARKitBlendShapeGenerator.UseCase
                 return;
             }
 
-            var plan = FaceTrackingBlendshapesSetTable.Build(outcome.Result.ShapeIndices.Keys);
+            // UE専用キーを生成する設定では、大文字小文字だけが違う名前で元からあるシェイプキーもそのキーへ割り当てる。
+            // 生成側は、そのシェイプキーがあるキーを重ねて生成しない
+            var plan = FaceTrackingBlendshapesSetTable.Build(
+                outcome.Result.ShapeIndices.Keys,
+                ignoreCase: false,
+                ignoreCaseForUnifiedExpressionsOnly: UnifiedExpressionsOnlyTable.IsGenerationEnabled(
+                    component.outputNaming,
+                    component.generateUnifiedExpressionsOnlyShapes));
             var written = FaceTrackingDescriptorWriter.Write(avatarRoot, outcome.Renderer, plan);
 
             switch (written.Status)
@@ -242,7 +297,9 @@ namespace ARKitBlendShapeGenerator.UseCase
                 new UnityMeshRepository(sourceMesh),
                 new UnityMeshRepository(targetMesh),
                 customMappings,
-                ARKitMappingTable.GetMappings(),
+                UnifiedExpressionsOnlyTable.GetAutoMappings(
+                    options != null ? options.OutputNaming : BlendShapeNaming.ARKit,
+                    options != null && options.GenerateUnifiedExpressionsOnlyShapes),
                 options,
                 UnityDebugLogger.Instance,
                 targetIsSourceCopy: true);

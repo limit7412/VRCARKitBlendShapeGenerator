@@ -71,6 +71,7 @@ namespace ARKitBlendShapeGenerator.Presentation
             "prop.blend_width",
             "prop.overwrite_existing",
             "prop.output_naming",
+            "prop.generate_ue_only",
             "prop.write_face_tracking_set",
             "prop.enable_procedural_mouth",
             "prop.procedural_mouth_intensity",
@@ -356,6 +357,16 @@ namespace ARKitBlendShapeGenerator.Presentation
             }
             EditorGUILayout.EndHorizontal();
 
+            // UE専用キーは数が多く、ARKit名のカテゴリと名前の体系も違うので、行を分けて置く
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button(
+                    new GUIContent(S("category.ue_only"), S("category.ue_only.tooltip")),
+                    EditorStyles.miniButton))
+            {
+                AddCategoryMappings(customMappingsProperty, UnifiedExpressionsOnlyBlendShapeNames.GetAll());
+            }
+            EditorGUILayout.EndHorizontal();
+
             EditorGUILayout.Space(5);
 
             // 検索フィルタ
@@ -396,6 +407,12 @@ namespace ARKitBlendShapeGenerator.Presentation
                 }
             }
             EditorGUILayout.LabelField(S("custom_mappings.count", enabledCount, mappingCount));
+
+            if (_component.outputNaming == BlendShapeNaming.ARKit &&
+                HasEnabledUnifiedExpressionsOnlyMapping(customMappingsProperty))
+            {
+                DrawHelpBox(S("custom_mappings.ue_only_with_arkit_note"), MessageType.Info);
+            }
 
             // マッピングリスト表示
             string normalizedFilter = string.IsNullOrWhiteSpace(_searchFilter)
@@ -562,6 +579,22 @@ namespace ARKitBlendShapeGenerator.Presentation
             return blocked;
         }
 
+        /// <summary>
+        /// 有効なカスタムマッピングに、UE専用キーを生成先にしたものがあるか
+        /// </summary>
+        private static bool HasEnabledUnifiedExpressionsOnlyMapping(SerializedProperty customMappingsProperty)
+        {
+            foreach (var name in EnumerateArkitNames(customMappingsProperty, enabledOnly: true))
+            {
+                if (UnifiedExpressionsOnlyTable.Contains(name))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private string GetFirstUnusedArkitName(SerializedProperty customMappingsProperty)
         {
             var usedNames = new HashSet<string>(EnumerateArkitNames(customMappingsProperty));
@@ -703,6 +736,17 @@ namespace ARKitBlendShapeGenerator.Presentation
             if (namingProperty.enumValueIndex == (int)BlendShapeNaming.Both)
             {
                 DrawHelpBox(S("inspector.output_naming.both_note"), MessageType.Info);
+            }
+
+            // UE専用キーの自動生成は、UE名を出すときだけ働く。ARKitのあいだは値を保ったままグレーアウトする
+            var generateUeOnlyProperty = serializedObject.FindProperty("generateUnifiedExpressionsOnlyShapes");
+            using (new EditorGUI.DisabledScope(namingProperty.enumValueIndex == (int)BlendShapeNaming.ARKit))
+            {
+                EditorGUILayout.PropertyField(generateUeOnlyProperty, G("prop.generate_ue_only"));
+            }
+            if (generateUeOnlyProperty.boolValue && namingProperty.enumValueIndex != (int)BlendShapeNaming.ARKit)
+            {
+                DrawHelpBox(S("inspector.generate_ue_only.note"), MessageType.Info);
             }
 
             var writeSetProperty = serializedObject.FindProperty("writeFaceTrackingBlendshapesSet");
@@ -883,7 +927,8 @@ namespace ARKitBlendShapeGenerator.Presentation
                 ARKitBlendShapeNames.GetAll(),
                 GetArkitNamesBlockedForMapping(customMappingsProperty, mappingIndex),
                 arkitNameProperty.stringValue,
-                CreateSelectionCallback(arkitNameProperty));
+                CreateSelectionCallback(arkitNameProperty),
+                UnifiedExpressionsOnlyBlendShapeNames.GetAll());
 
             dropdown.Open(buttonRect);
         }
@@ -1409,7 +1454,12 @@ namespace ARKitBlendShapeGenerator.Presentation
             }
 
             var processedAutoNames = new HashSet<string>();
-            foreach (var mapping in ARKitMappingTable.GetMappings())
+            bool generatesUeOnly = UnifiedExpressionsOnlyTable.IsGenerationEnabled(
+                _component.outputNaming,
+                _component.generateUnifiedExpressionsOnlyShapes);
+            foreach (var mapping in UnifiedExpressionsOnlyTable.GetAutoMappings(
+                         _component.outputNaming,
+                         _component.generateUnifiedExpressionsOnlyShapes))
             {
                 if (mapping == null || string.IsNullOrEmpty(mapping.arkitName) || mapping.sources == null)
                 {
@@ -1461,7 +1511,13 @@ namespace ARKitBlendShapeGenerator.Presentation
             if (_component.enableProceduralMouthShapes &&
                 ProceduralMouthShapeGenerator.HasMouthSource(sourceShapeNames))
             {
-                foreach (var arkitName in ProceduralMouthShapeGenerator.TargetShapeNames)
+                var proceduralNames = new List<string>(ProceduralMouthShapeGenerator.TargetShapeNames);
+                if (generatesUeOnly)
+                {
+                    proceduralNames.AddRange(ProceduralMouthShapeGenerator.UnifiedExpressionsOnlyTargetShapeNames);
+                }
+
+                foreach (var arkitName in proceduralNames)
                 {
                     if (customMappedNames.Contains(arkitName) || autoSet.Contains(arkitName))
                     {

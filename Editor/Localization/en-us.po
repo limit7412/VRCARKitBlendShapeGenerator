@@ -84,6 +84,15 @@ msgstr "When Unified Expressions names are generated, an existing ARKit blend sh
 msgid "inspector.output_naming.both_note"
 msgstr "Both generates the ARKit and the Unified Expressions names. The unused set stays on the mesh, so combine it with a tool that removes unused blend shapes, such as Trace and Optimize in AAO: Avatar Optimizer."
 
+msgid "prop.generate_ue_only"
+msgstr "Also Generate UE-Only Blend Shapes"
+
+msgid "prop.generate_ue_only.tooltip"
+msgstr "Additionally generate blend shapes for the Unified Expressions keys that have no ARKit counterpart (pupil, cheek suck, tongue and so on, 34 keys). Only takes effect while Naming is Unified Expressions or Both. Custom mappings that target these names are generated regardless of this setting."
+
+msgid "inspector.generate_ue_only.note"
+msgstr "When the mesh has pupil shrink/enlarge shape keys (瞳小, 瞳大 and so on), EyeConstrict and EyeDilation are generated, split into left and right.\nWhen Procedural Mouth Generation is on, JawBackward, LipSuckCorner, MouthUpperDeepen and MouthTightener are generated as well.\nA key that already has a blend shape on the mesh differing only in letter case is assigned to the Blendshapes Set as is, and is not generated again.\nThe remaining keys (nose, cheek, tongue, throat and so on) are not generated automatically. Target them from a custom mapping."
+
 msgid "enum.naming.arkit"
 msgstr "ARKit"
 
@@ -249,6 +258,15 @@ msgstr "Nose"
 msgid "category.tongue"
 msgstr "Tongue"
 
+msgid "category.ue_only"
+msgstr "UE Only"
+
+msgid "category.ue_only.tooltip"
+msgstr "Add the 34 Unified Expressions keys that have no ARKit counterpart as mapping targets."
+
+msgid "custom_mappings.ue_only_with_arkit_note"
+msgstr "Some custom mappings target Unified Expressions-only names. The blend shapes are still generated while Naming is ARKit, but the Jerry's Templates ARKit template does not use these names."
+
 msgid "source.placeholder"
 msgstr "(select)"
 
@@ -331,6 +349,9 @@ msgstr "Nose"
 
 msgid "auto_mappings.fold.tongue"
 msgstr "Tongue"
+
+msgid "auto_mappings.fold.unified_expressions_only"
+msgstr "Unified Expressions Only (generated only while Also Generate UE-Only Blend Shapes is on)"
 
 msgid "auto_mappings.row.procedural_fallback"
 msgstr " (procedural generation when missing; requires the option to be enabled and a recognized mouth shape key to detect the mouth region)"

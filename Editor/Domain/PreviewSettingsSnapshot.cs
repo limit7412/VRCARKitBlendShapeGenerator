@@ -38,6 +38,7 @@ namespace ARKitBlendShapeGenerator.Domain
         public bool EnableProceduralMouthShapes { get; set; }
         public bool EnableMouthCancellation { get; set; }
         public BlendShapeNaming OutputNaming { get; set; }
+        public bool GenerateUnifiedExpressionsOnlyShapes { get; set; }
         public int MouthCancellationSignature { get; set; }
         public int CustomMappingsSignature { get; set; }
         public int TargetRendererInstanceId { get; set; }
@@ -60,6 +61,7 @@ namespace ARKitBlendShapeGenerator.Domain
                 EnableProceduralMouthShapes != other.EnableProceduralMouthShapes ||
                 EnableMouthCancellation != other.EnableMouthCancellation ||
                 OutputNaming != other.OutputNaming ||
+                GenerateUnifiedExpressionsOnlyShapes != other.GenerateUnifiedExpressionsOnlyShapes ||
                 MouthCancellationSignature != other.MouthCancellationSignature ||
                 CustomMappingsSignature != other.CustomMappingsSignature ||
                 TargetRendererInstanceId != other.TargetRendererInstanceId)
