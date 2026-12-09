@@ -269,6 +269,21 @@ namespace ARKitBlendShapeGenerator.Domain
         /// </summary>
         public static FaceTrackingBlendshapesSetPlan Build(IEnumerable<string> meshBlendShapeNames, bool ignoreCase)
         {
+            return Build(meshBlendShapeNames, ignoreCase, ignoreCaseForUnifiedExpressionsOnly: false);
+        }
+
+        /// <summary>
+        /// メッシュにあるシェイプキー名から、キーごとの割り当てを決める。
+        ///
+        /// ignoreCaseForUnifiedExpressionsOnlyがtrueのときは、ARKit名の候補を持たないキー（UE専用キー）に限り、
+        /// 完全一致しなかったキー名を大文字小文字を無視して探し直す。
+        /// UE専用キーは本ツールが生成しないこともあり、メッシュに元からあるシェイプキーを拾う場面があるため
+        /// </summary>
+        public static FaceTrackingBlendshapesSetPlan Build(
+            IEnumerable<string> meshBlendShapeNames,
+            bool ignoreCase,
+            bool ignoreCaseForUnifiedExpressionsOnly)
+        {
             var available = new HashSet<string>(StringComparer.Ordinal);
             var byLowerName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             if (meshBlendShapeNames != null)
@@ -293,8 +308,10 @@ namespace ARKitBlendShapeGenerator.Domain
             var names = new string[Keys.Length];
             for (int i = 0; i < Keys.Length; i++)
             {
+                bool searchIgnoringCase = ignoreCase ||
+                    (ignoreCaseForUnifiedExpressionsOnly && Keys[i].Candidates.Length == 1);
                 names[i] = FindExact(Keys[i].Candidates, available)
-                    ?? (ignoreCase ? FindIgnoringCase(Keys[i].Candidates, byLowerName) : null)
+                    ?? (searchIgnoringCase ? FindIgnoringCase(Keys[i].Candidates, byLowerName) : null)
                     ?? string.Empty;
             }
 

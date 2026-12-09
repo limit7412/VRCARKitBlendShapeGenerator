@@ -84,6 +84,15 @@ msgstr "Unified Expressions名を出すときは、メッシュに同名のARKit
 msgid "inspector.output_naming.both_note"
 msgstr "「両方」ではARKit名とUnified Expressions名の両方を生成します。使われない側は残るため、AAO: Avatar Optimizer の Trace and Optimize など、未使用のBlendShapeを取り除くツールと併用してください。"
 
+msgid "prop.generate_ue_only"
+msgstr "UE専用シェイプキーを追加で生成する"
+
+msgid "prop.generate_ue_only.tooltip"
+msgstr "ARKitに対応する形が無いUnified Expressionsのキー（瞳孔、頬をすぼめる、舌など34個）のBlendShapeを、追加で生成します。出力名の種別がUnified Expressionsまたは両方のときだけ働きます。カスタムマッピングでこれらの名前を生成先にしたものは、この設定に関係なく生成されます。"
+
+msgid "inspector.generate_ue_only.note"
+msgstr "瞳の縮小・拡大のシェイプキー（瞳小、瞳大 など）があれば、EyeConstrictとEyeDilationを左右に分けて生成します。\n「口の手続き的生成」がオンなら、JawBackward、LipSuckCorner、MouthUpperDeepen、MouthTightenerも生成します。\nキー名と大文字小文字だけが違うBlendShapeがメッシュにあるキーは、それをBlendshapes Setへ割り当て、重ねて生成しません。\n残りのキー（鼻、頬、舌、喉など）は自動では生成しません。カスタムマッピングで生成先に指定してください。"
+
 msgid "enum.naming.arkit"
 msgstr "ARKit"
 
@@ -249,6 +258,15 @@ msgstr "鼻"
 msgid "category.tongue"
 msgstr "舌"
 
+msgid "category.ue_only"
+msgstr "UE専用"
+
+msgid "category.ue_only.tooltip"
+msgstr "ARKitに対応する形が無いUnified Expressionsのキー34個を、生成先としてまとめて追加します。"
+
+msgid "custom_mappings.ue_only_with_arkit_note"
+msgstr "Unified Expressions専用の名前を生成先にしたカスタムマッピングがあります。出力名の種別がARKitでもBlendShapeは生成されますが、Jerry's TemplatesのARKitテンプレートはこの名前を使いません。"
+
 msgid "source.placeholder"
 msgstr "(選択してください)"
 
@@ -331,6 +349,9 @@ msgstr "鼻 (Nose)"
 
 msgid "auto_mappings.fold.tongue"
 msgstr "舌 (Tongue)"
+
+msgid "auto_mappings.fold.unified_expressions_only"
+msgstr "Unified Expressions専用 ※「UE専用シェイプキーを追加で生成する」がオンのときだけ生成"
 
 msgid "auto_mappings.row.procedural_fallback"
 msgstr "（無い場合は手続き的生成: 要有効化、口領域の検出に口のシェイプキーが必要）"

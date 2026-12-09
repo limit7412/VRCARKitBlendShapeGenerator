@@ -87,6 +87,17 @@ namespace ARKitBlendShapeGenerator.Tests
         }
 
         [Test]
+        public void CompareWith_ReturnsStructural_WhenGenerateUnifiedExpressionsOnlyShapesChanged()
+        {
+            var current = CreateSnapshot();
+            current.GenerateUnifiedExpressionsOnlyShapes = true;
+
+            Assert.That(
+                current.CompareWith(CreateSnapshot()),
+                Is.EqualTo(PreviewSettingsChange.Structural));
+        }
+
+        [Test]
         public void CompareWith_ReturnsStructural_WhenOutputNamingChanged()
         {
             var current = CreateSnapshot();

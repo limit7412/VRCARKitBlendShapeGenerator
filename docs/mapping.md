@@ -85,6 +85,11 @@ VRChat/MMDのシェイプキーからの自動マッピング、カスタムマ�
 元のシェイプキーは名前を変えずに残し、UE名のシェイプキーを書き足す。同名のUE名が既にあれば上書きしない。
 ARKit名の照合は完全一致で、`EyeBlinkLeft` のように綴りの違うシェイプキーは変換しない（Setの対応表では拾われる）。
 
+ARKitに対応する形が無いキーのシェイプキーを書き足す処理は、同じ型の `GenerateUnifiedExpressionsOnlyShapes` から公開している。
+Kx VRC NativeFT Managerが、本ツールのコンポーネントを付けていないアバターでUE専用シェイプキーの追加生成を有効にしたとき、上の変換に続けて呼ぶ。
+行うのは下の「ARKitに対応する形が無いキー」の自動マッピングと手続き的生成で、ARKit名からの変換とARKit名の手続き的生成は含まない。
+コンポーネントの設定が無いので、手続き的生成は強度1.0で必ず行う。同名のシェイプキーが既にあれば上書きせず、大文字小文字だけが違う名前で既にあるキーも生成しない。
+
 キーごとの候補は、キー名そのもの、本ツールのUnified Expressions名、ARKit名の順である。
 大半のキーは「キー名 = 本ツールのUnified Expressions名」で、その次がARKit名（`JawOpen` → `jawOpen` など）になる。
 次の表は、キー名と本ツールの出力名が異なるものだけを挙げる。
@@ -107,7 +112,26 @@ ARKit名の照合は完全一致で、`EyeBlinkLeft` のように綴りの違う
 | MouthRaiserUpper / Lower | mouthShrugUpper / Lower | 名前の違い |
 | MouthPressLeft / Right | mouthPress | ARKitは左右に分かれていない |
 
-本ツールが生成しないキー（EyeDilation、CheekSuck、JawClench、舌の細かい動き、喉など）は、メッシュにキー名そのもののシェイプキーがあればそれを割り当て、無ければ空欄にする。
+### ARKitに対応する形が無いキー
+
+102個のキーのうち34個は、ARKit名の候補を持たない。名前は `UnifiedExpressionsOnlyBlendShapeNames`（`Runtime/ARKitBlendShapeGeneratorComponent.cs`）に定義している。
+これらのキーは、メッシュにキー名そのもののシェイプキーがあればそれを割り当て、無ければ空欄にする。
+
+コンポーネントの `Also Generate UE-Only Blend Shapes` を有効にし、出力名をUnified Expressionsか両方にすると、次のキーを生成する。
+正準名はキー名そのもので、ARKit名ではないため出力名の変換を受けない。
+
+| キー | 生成方法 | 内容 |
+|---|---|---|
+| EyeConstrictLeft / Right | 自動マッピング | `瞳小`、`瞳孔小`、`瞳縮小`、`pupil_small`、`Pupil_Small`、`PupilSmall` のうち最初に見つかったものを左右に分割する |
+| EyeDilationLeft / Right | 自動マッピング | `瞳大`、`瞳孔大`、`瞳拡大`、`pupil_big`、`pupil_large`、`Pupil_Big`、`PupilBig` のうち最初に見つかったものを左右に分割する |
+| JawBackward | 手続き的生成 | 下唇側を後方へ動かす（`jawForward` の逆向き） |
+| LipSuckCornerLeft / Right | 手続き的生成 | 口角を口の中心へ寄せ、奥へ引く |
+| MouthUpperDeepenLeft / Right | 手続き的生成 | 上唇側を奥へ押し込む |
+| MouthTightenerLeft / Right | 手続き的生成 | 口角を口の中心へ寄せる |
+
+手続き的生成は `Enable Procedural Mouth Shapes` が有効なときだけ行う。口角を動かす形は、口の中心から口領域の半幅の50%の位置で動き始め、口の端で最大になる。
+同じ設定のとき、Setの対応表はこの34個のキーに限り、キー名と大文字小文字だけが違うシェイプキーも割り当てる。生成側は、そのシェイプキーがあるキーを重ねて生成しない。
+残りのキー（NasalDilation、CheekSuck、JawClench、舌、喉と首など）は自動では生成しない。カスタムマッピングの生成先にキー名を指定すれば、設定と出力名に関係なく生成する。
 
 1つのシェイプキーを複数のキーへ割り当てた場合、それらのキーが同時に動くと変形が重なる。
 SDKの自動入力も同じ割り当てを行うため、本ツールの対応表もそれに合わせている。

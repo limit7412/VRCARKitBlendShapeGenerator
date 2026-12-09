@@ -19,7 +19,32 @@ namespace ARKitBlendShapeGenerator.Domain
         public float MouthCancellationStrength { get; set; } = 1.0f;
         public HashSet<string> MouthCancellationTargets { get; set; }
         public BlendShapeNaming OutputNaming { get; set; } = BlendShapeNaming.ARKit;
+
+        /// <summary>
+        /// ARKitに対応する形が無いUnified Expressionsのキー（UE専用キー）を自動生成するか。
+        /// 出力名がARKitのときは、オンでも生成しない（<see cref="GeneratesUnifiedExpressionsOnlyShapes"/>）
+        /// </summary>
+        public bool GenerateUnifiedExpressionsOnlyShapes { get; set; }
+
+        /// <summary>
+        /// UE専用キーの手続き的生成を行うか。ARKit名の手続き的生成（<see cref="EnableProceduralMouthShapes"/>）とは
+        /// 別に持つのは、コンポーネントを介さずUE専用キーだけを書き足す経路で、ARKit名の側を生成しないため
+        /// </summary>
+        public bool EnableProceduralUnifiedExpressionsOnlyShapes { get; set; }
+
+        /// <summary>
+        /// ソースメッシュに既にあるARKitシェイプキーを、UE名への変換元にするか。
+        /// UE専用キーだけを書き足す経路ではオフにする
+        /// </summary>
+        public bool ConvertExistingArkitShapes { get; set; } = true;
+
         public bool Debug { get; set; }
+
+        /// <summary>
+        /// UE専用キーの自動生成が実際に働くか
+        /// </summary>
+        public bool GeneratesUnifiedExpressionsOnlyShapes =>
+            UnifiedExpressionsOnlyTable.IsGenerationEnabled(OutputNaming, GenerateUnifiedExpressionsOnlyShapes);
 
         public static BlendShapeGenerationOptions FromComponent(ARKitBlendShapeGeneratorComponent component)
         {
@@ -36,6 +61,9 @@ namespace ARKitBlendShapeGenerator.Domain
                 MouthCancellationStrength = component.mouthCancellationStrength,
                 MouthCancellationTargets = BuildTargetSet(component.mouthCancellationTargets),
                 OutputNaming = component.outputNaming,
+                GenerateUnifiedExpressionsOnlyShapes = component.generateUnifiedExpressionsOnlyShapes,
+                // UE専用キーの手続き的生成は、口の手続き的生成の設定に従う
+                EnableProceduralUnifiedExpressionsOnlyShapes = component.enableProceduralMouthShapes,
                 Debug = component.debugMode
             };
         }
@@ -460,6 +488,10 @@ namespace ARKitBlendShapeGenerator.Domain
                 }
             }
 
+            // UE専用キーと大文字小文字だけが違う名前のシェイプキーが元からあるキー。
+            // そのシェイプキーがキーの形としてSetへ割り当てられるので、同じキーを重ねて生成しない
+            var caseVariantKeys = FindUnifiedExpressionsOnlyCaseVariants(existingShapes, options);
+
             var customMappedNames = new HashSet<string>();
             var plannedBlendShapes = new List<PlannedBlendShape>();
 
@@ -478,6 +510,7 @@ namespace ARKitBlendShapeGenerator.Domain
                 options,
                 existingShapes,
                 customMappedNames,
+                caseVariantKeys,
                 plannedBlendShapes,
                 logger);
 
@@ -594,12 +627,14 @@ namespace ARKitBlendShapeGenerator.Domain
                     BuildShapeIndices(targetMesh));
             }
 
-            if (options.EnableProceduralMouthShapes)
+            var proceduralTargets = ResolveProceduralTargets(options, caseVariantKeys, logger);
+            if (proceduralTargets.Count > 0)
             {
                 CollectProceduralMouthShapes(
                     sourceMesh,
                     targetMesh,
                     options,
+                    proceduralTargets,
                     customMappedNames,
                     plannedArkitNames,
                     plannedOutputNames,
@@ -669,7 +704,7 @@ namespace ARKitBlendShapeGenerator.Domain
             List<PlannedBlendShape> plannedBlendShapes,
             IGenerationLogger logger)
         {
-            if (options.OutputNaming == BlendShapeNaming.ARKit)
+            if (options.OutputNaming == BlendShapeNaming.ARKit || !options.ConvertExistingArkitShapes)
             {
                 return;
             }
@@ -941,6 +976,7 @@ namespace ARKitBlendShapeGenerator.Domain
             IMeshRepository sourceMesh,
             IMeshRepository targetMesh,
             BlendShapeGenerationOptions options,
+            IReadOnlyList<string> proceduralTargets,
             HashSet<string> customMappedNames,
             HashSet<string> plannedArkitNames,
             HashSet<string> plannedOutputNames,
@@ -963,7 +999,7 @@ namespace ARKitBlendShapeGenerator.Domain
             var outputsToGenerate = new List<(string arkitName, OutputBlendShape output)>();
             var namesToReplace = new HashSet<string>();
 
-            foreach (var arkitName in ProceduralMouthShapeGenerator.TargetShapeNames)
+            foreach (var arkitName in proceduralTargets)
             {
                 // 既存シェイプキーからの生成（既存ARKitシェイプキーの変換を含む）が成立している場合はそちらを優先
                 if (plannedArkitNames.Contains(arkitName))
@@ -1147,6 +1183,7 @@ namespace ARKitBlendShapeGenerator.Domain
             BlendShapeGenerationOptions options,
             Dictionary<string, int> existingShapes,
             HashSet<string> customMappedNames,
+            HashSet<string> caseVariantKeys,
             List<PlannedBlendShape> plannedBlendShapes,
             IGenerationLogger logger)
         {
@@ -1171,6 +1208,21 @@ namespace ARKitBlendShapeGenerator.Domain
                     continue;
                 }
 
+                if (UnifiedExpressionsOnlyTable.Contains(mapping.arkitName))
+                {
+                    // UE専用キーの自動マッピングは、呼び出し側が渡す一覧に入っていても設定がオフなら使わない
+                    if (!options.GeneratesUnifiedExpressionsOnlyShapes)
+                    {
+                        continue;
+                    }
+
+                    if (caseVariantKeys.Contains(mapping.arkitName))
+                    {
+                        Log(logger, options, $"Skip auto (exists with different case): {mapping.arkitName}");
+                        continue;
+                    }
+                }
+
                 if (SkipsExistingArkitName(options) &&
                     existingShapes.ContainsKey(mapping.arkitName) && !options.OverwriteExisting)
                 {
@@ -1191,6 +1243,63 @@ namespace ARKitBlendShapeGenerator.Domain
                 plannedBlendShapes.Add(new PlannedBlendShape(mapping.arkitName, sourcesWithSide));
                 processedArkitNames.Add(mapping.arkitName);
             }
+        }
+
+        /// <summary>
+        /// UE専用キーのうち、綴りの一致するシェイプキーは無いが、大文字小文字だけが違うシェイプキーがあるもの。
+        /// UE専用キーを自動生成しない設定では空
+        /// </summary>
+        private static HashSet<string> FindUnifiedExpressionsOnlyCaseVariants(
+            Dictionary<string, int> existingShapes,
+            BlendShapeGenerationOptions options)
+        {
+            var result = new HashSet<string>();
+            if (!options.GeneratesUnifiedExpressionsOnlyShapes)
+            {
+                return result;
+            }
+
+            var existingIgnoringCase = new HashSet<string>(existingShapes.Keys, StringComparer.OrdinalIgnoreCase);
+            foreach (var keyName in UnifiedExpressionsOnlyBlendShapeNames.GetAll())
+            {
+                if (!existingShapes.ContainsKey(keyName) && existingIgnoringCase.Contains(keyName))
+                {
+                    result.Add(keyName);
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// 手続き的生成の対象にする正準名。ARKit名とUE専用キーは別々の設定で決まる
+        /// </summary>
+        private static List<string> ResolveProceduralTargets(
+            BlendShapeGenerationOptions options,
+            HashSet<string> caseVariantKeys,
+            IGenerationLogger logger)
+        {
+            var targets = new List<string>();
+            if (options.EnableProceduralMouthShapes)
+            {
+                targets.AddRange(ProceduralMouthShapeGenerator.TargetShapeNames);
+            }
+
+            if (options.GeneratesUnifiedExpressionsOnlyShapes && options.EnableProceduralUnifiedExpressionsOnlyShapes)
+            {
+                foreach (var keyName in ProceduralMouthShapeGenerator.UnifiedExpressionsOnlyTargetShapeNames)
+                {
+                    if (caseVariantKeys.Contains(keyName))
+                    {
+                        Log(logger, options, $"Skip procedural (exists with different case): {keyName}");
+                        continue;
+                    }
+
+                    targets.Add(keyName);
+                }
+            }
+
+            return targets;
         }
 
         /// <summary>

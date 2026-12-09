@@ -99,6 +99,7 @@ Inspectorでコンポーネントの歯車メニューから **Move to Separate 
 | **Blend Width** | 左右分割時のグラデーション幅（中央付近で左右をブレンドする範囲、0.001〜0.1。メッシュローカル座標で中心から片側への幅を指定するため、グラデーション全体は指定値の2倍） |
 | **Overwrite Existing** | 既存のARKit BlendShapeを上書きする |
 | **Output Naming** | 生成するBlendShapeの名前の体系（デフォルト: ARKit）。Unified Expressionsと両方はVRChatのネイティブフェイストラッキング向けの選択肢で、後述の「出力名の種別」を参照 |
+| **Also Generate UE-Only Blend Shapes** | ARKitに対応する形が無いUnified ExpressionsのキーのBlendShape を追加で生成する（デフォルト: 無効）。Output NamingがUnified Expressionsまたは両方のときだけ働く。後述の「UE専用シェイプキー」を参照 |
 | **Write Native FT Blendshapes Set** | ビルド時に、VRChatのネイティブフェイストラッキング用のBlendshapes SetをAvatar Descriptorへ書き込む（デフォルト: 無効）。後述の「ネイティブフェイストラッキングのBlendshapes Set（実験的）」を参照 |
 | **Enable Procedural Mouth Shapes** | 既存シェイプキーから生成できない口周りのBlendShapeを頂点移動で自動生成する（デフォルト: 無効） |
 | **Procedural Mouth Intensity** | 手続き的生成の変形量係数（0.1〜2.0） |
@@ -194,6 +195,26 @@ Unified ExpressionsでARKitの1つが左右や上下に分かれる名前は、�
 「両方」では使われない側のBlendShapeがメッシュに残ります。
 AAO: Avatar Optimizer の Trace and Optimize など、未使用のBlendShapeを取り除くツールと併用してください。
 ネイティブフェイストラッキングのBlendshapes Setが参照する側は、AAO 1.9.21以降ならAAO自身が使用中と判定して残します（後述の「AAO: Avatar Optimizer との併用」を参照）。
+
+### UE専用シェイプキー
+
+Unified Expressionsには、ARKitに対応する形が無いキーが34個あります。瞳孔（`EyeDilation`、`EyeConstrict`）、鼻（`NasalDilation`、`NasalConstrict`）、頬をすぼめる `CheekSuck`、顎の `JawBackward` / `JawClench` / `JawMandibleRaise`、口の `LipSuckCorner` / `MouthUpperDeepen` / `MouthTightener`、`TongueOut` 以外の舌、喉と首（`SoftPalateClose`、`ThroatSwallow`、`NeckFlex`）です。
+ARKit名を基準にした生成ではこれらが作られないため、VRChatのネイティブフェイストラッキングではBlendshapes Setの該当キーが空のままになります。
+
+`Also Generate UE-Only Blend Shapes`（UE専用シェイプキーを追加で生成する）を有効にすると、Output NamingがUnified Expressionsまたは両方のときに、次の方法でこれらのキーのBlendShapeを用意します。
+
+| 方法 | 対象のキー | 条件 |
+|------|-----------|------|
+| 既存シェイプキーからの自動マッピング | `EyeConstrictLeft/Right`、`EyeDilationLeft/Right` | メッシュに瞳の縮小・拡大のシェイプキー（`瞳小`、`瞳大` など）がある。両目用の形を左右に分割する |
+| 手続き的生成 | `JawBackward`、`LipSuckCornerLeft/Right`、`MouthUpperDeepenLeft/Right`、`MouthTightenerLeft/Right` | `Enable Procedural Mouth Shapes` が有効で、口領域を検出できる |
+| 名前の一致 | 34個すべて | キー名と大文字小文字だけが違うBlendShape（`jawBackward` など）がメッシュにある。新しく生成せず、そのBlendShapeをBlendshapes Setの該当キーへ割り当てる |
+
+キー名と綴りまで一致するBlendShapeは、この設定に関係なくBlendshapes Setへ割り当てられます。
+上の表に無いキー（鼻、頬、舌の大半、喉と首など）は、動かす頂点をメッシュから特定できないため自動では生成しません。
+カスタムマッピングの生成先にキー名を指定して、手持ちのシェイプキーから作ってください。ARKit名の選択肢の下に、UE専用のキー名が並びます。
+
+カスタムマッピングで指定したUE専用のキーは、この設定がオフでも、Output NamingがARKitでも生成されます。同じキーの自動マッピングと手続き的生成より優先されます。
+UE専用のキーにはARKit名が無いので、「両方」でも1つのキーにつき1つだけ生成します。
 
 ### ネイティブフェイストラッキングのBlendshapes Set（実験的）
 

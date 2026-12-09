@@ -5,7 +5,7 @@ namespace ARKitBlendShapeGenerator.Domain
 {
     /// <summary>
     /// 既存シェイプキーの変形データに依存せず、頂点の平行移動で
-    /// 口周りのARKit BlendShape（mouthLeft/Right、jaw系等）を生成する。
+    /// 口周りのARKit BlendShape（mouthLeft/Right、jaw系等）と、一部のUnified Expressions専用キーを生成する。
     /// 既存シェイプキーは口領域の検出（マスク）にのみ使用する。
     /// </summary>
     internal static class ProceduralMouthShapeGenerator
@@ -24,6 +24,21 @@ namespace ARKitBlendShapeGenerator.Domain
             "mouthUpperUpRight",
             "mouthLowerDownLeft",
             "mouthLowerDownRight",
+        };
+
+        /// <summary>
+        /// 手続き的生成の対象となる、ARKitに対応する形が無いUnified Expressionsのキー名。
+        /// 口領域の検出だけで作れるものに限る。頬や舌のキーは、動かす頂点を口領域から特定できないので対象にしない
+        /// </summary>
+        public static readonly string[] UnifiedExpressionsOnlyTargetShapeNames =
+        {
+            "JawBackward",
+            "LipSuckCornerLeft",
+            "LipSuckCornerRight",
+            "MouthUpperDeepenLeft",
+            "MouthUpperDeepenRight",
+            "MouthTightenerLeft",
+            "MouthTightenerRight",
         };
 
         // 口領域検出に使用するシェイプキー候補（グループごとに最初に見つかった名前を使用）
@@ -60,6 +75,15 @@ namespace ARKitBlendShapeGenerator.Domain
         private const float ShrugForwardRatio = 0.12f;
         private const float UpperUpRatio = 0.12f;
         private const float LowerDownRatio = 0.15f;
+
+        // UE専用キーの移動量。口角を寄せる2つは、中心へ寄せる量と奥へ引く量を別に持つ
+        private const float UpperDeepenRatio = 0.06f;
+        private const float LipSuckCornerInwardRatio = 0.10f;
+        private const float LipSuckCornerBackwardRatio = 0.06f;
+        private const float TightenerInwardRatio = 0.08f;
+
+        // 口角とみなす範囲。口の中心から口領域の半幅に対するこの比率の位置で効き始め、口の端で最大になる
+        private const float CornerStartRatio = 0.5f;
 
         internal sealed class MouthRegionContext
         {
@@ -310,16 +334,28 @@ namespace ARKitBlendShapeGenerator.Domain
                 return false;
             }
 
-            if (!TryGetShapeDefinition(arkitName, out var direction, out float ratio, out var lipMask, out var side))
+            if (!TryGetShapeDefinition(
+                    arkitName,
+                    out var direction,
+                    out float ratio,
+                    out var lipMask,
+                    out var side,
+                    out float inwardRatio))
             {
                 return false;
             }
 
-            float amount = context.MouthWidth * ratio * options.IntensityMultiplier * options.ProceduralMouthIntensity;
-            if (amount <= Mathf.Epsilon)
+            float scale = context.MouthWidth * options.IntensityMultiplier * options.ProceduralMouthIntensity;
+            float amount = scale * ratio;
+            float inwardAmount = scale * inwardRatio;
+            if (amount <= Mathf.Epsilon && inwardAmount <= Mathf.Epsilon)
             {
                 return false;
             }
+
+            // 中心へ寄せる成分を持つ形は口角だけを動かす。唇の中央まで寄せると口全体が縮んで見える
+            bool cornerOnly = inwardAmount > Mathf.Epsilon;
+            float halfWidth = context.MouthWidth * 0.5f;
 
             int vertexCount = context.Vertices.Length;
             float blendWidth = Mathf.Max(0.0001f, options.BlendWidth);
@@ -354,12 +390,23 @@ namespace ARKitBlendShapeGenerator.Domain
                         blendWidth);
                 }
 
+                Vector3 inward = Vector3.zero;
+                if (cornerOnly)
+                {
+                    // 左右分割と同じく、メッシュのローカルX=0を口の中心とみなす
+                    float x = context.Vertices[i].x;
+                    float cornerT = Mathf.Clamp01(
+                        ((Mathf.Abs(x) / halfWidth) - CornerStartRatio) / (1f - CornerStartRatio));
+                    weight *= cornerT * cornerT * (3f - 2f * cornerT);
+                    inward = (x > 0f ? Vector3.left : Vector3.right) * (inwardAmount * weight);
+                }
+
                 if (weight <= 0.0001f)
                 {
                     continue;
                 }
 
-                deltas[i] = direction * (amount * weight);
+                deltas[i] = (direction * (amount * weight)) + inward;
                 hasDelta = true;
             }
 
@@ -411,12 +458,16 @@ namespace ARKitBlendShapeGenerator.Domain
             out Vector3 direction,
             out float ratio,
             out BlendShapeLipMask lipMask,
-            out BlendShapeSide side)
+            out BlendShapeSide side,
+            out float inwardRatio)
         {
             direction = Vector3.zero;
             ratio = 0f;
             lipMask = BlendShapeLipMask.All;
             side = BlendShapeSide.Both;
+
+            // 口の中心（X=0）へ向けて寄せる量。向きが頂点の左右で変わるので、directionとは別に持つ
+            inwardRatio = 0f;
 
             switch (arkitName)
             {
@@ -475,6 +526,45 @@ namespace ARKitBlendShapeGenerator.Domain
                     direction = Vector3.down;
                     ratio = LowerDownRatio;
                     lipMask = BlendShapeLipMask.Lower;
+                    side = BlendShapeSide.RightOnly;
+                    return true;
+
+                // ここから下は、ARKitに対応する形が無いUnified Expressionsのキー
+                case "JawBackward":
+                    direction = Vector3.back;
+                    ratio = JawForwardRatio;
+                    lipMask = BlendShapeLipMask.Lower;
+                    return true;
+                case "LipSuckCornerLeft":
+                    direction = Vector3.back;
+                    ratio = LipSuckCornerBackwardRatio;
+                    inwardRatio = LipSuckCornerInwardRatio;
+                    side = BlendShapeSide.LeftOnly;
+                    return true;
+                case "LipSuckCornerRight":
+                    direction = Vector3.back;
+                    ratio = LipSuckCornerBackwardRatio;
+                    inwardRatio = LipSuckCornerInwardRatio;
+                    side = BlendShapeSide.RightOnly;
+                    return true;
+                case "MouthUpperDeepenLeft":
+                    direction = Vector3.back;
+                    ratio = UpperDeepenRatio;
+                    lipMask = BlendShapeLipMask.Upper;
+                    side = BlendShapeSide.LeftOnly;
+                    return true;
+                case "MouthUpperDeepenRight":
+                    direction = Vector3.back;
+                    ratio = UpperDeepenRatio;
+                    lipMask = BlendShapeLipMask.Upper;
+                    side = BlendShapeSide.RightOnly;
+                    return true;
+                case "MouthTightenerLeft":
+                    inwardRatio = TightenerInwardRatio;
+                    side = BlendShapeSide.LeftOnly;
+                    return true;
+                case "MouthTightenerRight":
+                    inwardRatio = TightenerInwardRatio;
                     side = BlendShapeSide.RightOnly;
                     return true;
                 default:
