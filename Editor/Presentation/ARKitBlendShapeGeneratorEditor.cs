@@ -819,6 +819,31 @@ namespace ARKitBlendShapeGenerator.Presentation
             return Mathf.Max(defaultWidth, Mathf.Min(wanted, max));
         }
 
+        /// <summary>
+        /// 有効なカスタムマッピングのうち、指定したARKit名のソースがメッシュに1つでもあるか
+        /// </summary>
+        private bool HasCustomSourceInMesh(string arkitName, HashSet<string> sourceShapeNames)
+        {
+            foreach (var mapping in _component.customMappings)
+            {
+                if (mapping == null || !mapping.enabled || mapping.arkitName != arkitName || mapping.sources == null)
+                {
+                    continue;
+                }
+
+                foreach (var source in mapping.sources)
+                {
+                    if (source != null && !string.IsNullOrEmpty(source.blendShapeName) &&
+                        sourceShapeNames.Contains(source.blendShapeName))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
         private static void DrawSectionHeader(string text)
         {
             EditorGUILayout.Space(SectionSpacing);
@@ -1551,6 +1576,21 @@ namespace ARKitBlendShapeGenerator.Presentation
 
                 autoSet.Add(mapping.arkitName);
                 processedAutoNames.Add(mapping.arkitName);
+            }
+
+            // v2のmouthCloseは実際に使われるjawOpenの逆向きなので、jawOpenがカスタムのときはそちらに従う
+            if (_component.mappingVersion == AutoMappingVersion.V2 &&
+                customMappedNames.Contains(ARKitMappingTableV2.MouthCloseSourceName) &&
+                !customMappedNames.Contains(ARKitMappingTableV2.MouthCloseName))
+            {
+                if (HasCustomSourceInMesh(ARKitMappingTableV2.MouthCloseSourceName, sourceShapeNames))
+                {
+                    autoSet.Add(ARKitMappingTableV2.MouthCloseName);
+                }
+                else
+                {
+                    autoSet.Remove(ARKitMappingTableV2.MouthCloseName);
+                }
             }
 
             if (_component.enableProceduralMouthShapes &&

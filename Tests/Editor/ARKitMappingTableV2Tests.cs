@@ -269,6 +269,151 @@ namespace ARKitBlendShapeGenerator.Tests
             }
         }
 
+        private static readonly Vector3[] MouthVertices =
+        {
+            new Vector3(-1f, 0f, 0f),
+            new Vector3(1f, 0f, 0f),
+        };
+
+        private static FakeMeshRepository MouthMesh(params (string name, float y)[] shapes)
+        {
+            var mesh = new FakeMeshRepository(MouthVertices);
+            foreach (var (name, y) in shapes)
+            {
+                mesh.AddShape(name, new Vector3(0f, y, 0f), new Vector3(0f, y, 0f));
+            }
+
+            return mesh;
+        }
+
+        private static FakeMeshRepository GenerateV2(
+            (string name, float y)[] shapes,
+            List<CustomBlendShapeMapping> customMappings,
+            bool overwriteExisting = false)
+        {
+            var source = MouthMesh(shapes);
+            var target = MouthMesh(shapes);
+            var options = new BlendShapeGenerationOptions
+            {
+                MappingVersion = AutoMappingVersion.V2,
+                OverwriteExisting = overwriteExisting,
+            };
+            BlendShapeGenerationEngine.Generate(
+                source,
+                target,
+                customMappings,
+                AutoMappingTables.ForGeneration(options.MappingVersion, source),
+                options,
+                null,
+                targetIsSourceCopy: true);
+            return target;
+        }
+
+        private static float LastY(FakeMeshRepository mesh, string shapeName)
+        {
+            return mesh.Shapes.Last(shape => shape.Name == shapeName).Frames.Last().DeltaVertices[0].y;
+        }
+
+        private static CustomBlendShapeMapping Custom(string arkitName, string sourceName, float weight)
+        {
+            return new CustomBlendShapeMapping
+            {
+                arkitName = arkitName,
+                enabled = true,
+                sources = new List<BlendShapeSource>
+                {
+                    new BlendShapeSource { blendShapeName = sourceName, weight = weight },
+                },
+            };
+        }
+
+        [Test]
+        public void Generate_V2_MouthCloseFollowsCustomJawOpen()
+        {
+            // jawOpenを「あ」の半分で指定したら、mouthCloseも同じ半分の逆向きになる
+            var target = GenerateV2(
+                new[] { ("あ", -1f) },
+                new List<CustomBlendShapeMapping> { Custom("jawOpen", "あ", 0.5f) });
+
+            Assert.That(LastY(target, "jawOpen"), Is.EqualTo(-0.5f).Within(1e-5f));
+            Assert.That(LastY(target, "mouthClose"), Is.EqualTo(0.5f).Within(1e-5f));
+        }
+
+        [Test]
+        public void Generate_V2_MouthCloseFollowsCustomJawOpen_WhenAutoSourceIsMissing()
+        {
+            var target = GenerateV2(
+                new[] { ("open", -2f) },
+                new List<CustomBlendShapeMapping> { Custom("jawOpen", "open", 1.0f) });
+
+            Assert.That(LastY(target, "jawOpen"), Is.EqualTo(-2f).Within(1e-5f));
+            Assert.That(LastY(target, "mouthClose"), Is.EqualTo(2f).Within(1e-5f));
+        }
+
+        [Test]
+        public void Generate_V2_MouthCloseIsNotGenerated_WhenCustomJawOpenHasNoValidSource()
+        {
+            // 有効なカスタム定義は、ソースが見つからなくても自動マッピングのjawOpenを止める
+            var target = GenerateV2(
+                new[] { ("あ", -1f) },
+                new List<CustomBlendShapeMapping> { Custom("jawOpen", "missing", 1.0f) });
+
+            Assert.That(target.Shapes.Any(shape => shape.Name == "jawOpen"), Is.False);
+            Assert.That(target.Shapes.Any(shape => shape.Name == "mouthClose"), Is.False);
+        }
+
+        [Test]
+        public void Generate_V2_MouthCloseInvertsExistingJawOpen_WhenNotOverwriting()
+        {
+            var target = GenerateV2(
+                new[] { ("あ", -1f), ("jawOpen", -3f) },
+                new List<CustomBlendShapeMapping>());
+
+            Assert.That(LastY(target, "jawOpen"), Is.EqualTo(-3f).Within(1e-5f));
+            Assert.That(LastY(target, "mouthClose"), Is.EqualTo(3f).Within(1e-5f));
+        }
+
+        [Test]
+        public void Generate_V2_MouthCloseInvertsRegeneratedJawOpen_WhenOverwriting()
+        {
+            var target = GenerateV2(
+                new[] { ("あ", -1f), ("jawOpen", -3f) },
+                new List<CustomBlendShapeMapping>(),
+                overwriteExisting: true);
+
+            Assert.That(LastY(target, "jawOpen"), Is.EqualTo(-1f).Within(1e-5f));
+            Assert.That(LastY(target, "mouthClose"), Is.EqualTo(1f).Within(1e-5f));
+        }
+
+        [Test]
+        public void Generate_V2_KeepsCustomMouthClose()
+        {
+            var target = GenerateV2(
+                new[] { ("あ", -1f), ("ん", 0.25f) },
+                new List<CustomBlendShapeMapping> { Custom("mouthClose", "ん", 1.0f) });
+
+            Assert.That(LastY(target, "mouthClose"), Is.EqualTo(0.25f).Within(1e-5f));
+        }
+
+        [Test]
+        public void Generate_V2_KeepsExistingMouthClose_WhenNotOverwriting()
+        {
+            var target = GenerateV2(
+                new[] { ("あ", -1f), ("mouthClose", 0.4f) },
+                new List<CustomBlendShapeMapping>());
+
+            Assert.That(target.Shapes.Count(shape => shape.Name == "mouthClose"), Is.EqualTo(1));
+            Assert.That(LastY(target, "mouthClose"), Is.EqualTo(0.4f).Within(1e-5f));
+        }
+
+        [Test]
+        public void Resolve_KeepsDirectBrowInnerUp()
+        {
+            var mappings = ResolveNames("BrowInnerUp", "困る");
+
+            AssertSource(Find(mappings, "browInnerUp"), "BrowInnerUp", 1.0f, BlendShapeSide.Both);
+        }
+
         [Test]
         public void AutoMappingTables_V1ReturnsTheOriginalTable()
         {

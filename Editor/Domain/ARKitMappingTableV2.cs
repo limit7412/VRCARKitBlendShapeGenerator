@@ -128,7 +128,7 @@ namespace ARKitBlendShapeGenerator.Domain
             "vrc.blink_left", "blink_left", "Blink_L", "vrc.blink_right", "blink_right", "Blink_R",
             "Squint_L", "squint_left", "Squint_R", "squint_right",
             "Wide_L", "wide_left", "Wide_R", "wide_right",
-            "BrowDown_L", "BrowDown_R", "BrowOuterUp_L", "BrowOuterUp_R",
+            "BrowDown_L", "BrowDown_R", "BrowInnerUp", "BrowOuterUp_L", "BrowOuterUp_R",
             "Smile_L", "Smile_R", "Frown_L", "Frown_R",
             "口左", "MouthLeft", "口右", "MouthRight",
             "むっ", "MouthPress",
@@ -338,6 +338,11 @@ namespace ARKitBlendShapeGenerator.Domain
             return true;
         }
 
+        /// <summary>
+        /// 自動マッピングのjawOpenを逆にしたmouthCloseを足す。
+        /// 生成時は、カスタムマッピングや既存のjawOpenが使われる場合にエンジンが作り直す
+        /// （BlendShapeGenerationEngine.AlignMouthCloseWithJawOpen）
+        /// </summary>
         private static void AppendMouthClose(List<ARKitMapping> result)
         {
             foreach (var mapping in result)

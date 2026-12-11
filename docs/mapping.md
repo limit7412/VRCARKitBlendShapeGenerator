@@ -59,7 +59,7 @@ v2 は1つのARKit名に1つの動きだけを割り当てる。定義は `Edito
 | browInnerUp | にこり、eyebrow_smile、eyebrow_happy、brow_happy、brow_joy、eyebrow_joy | 0.7 |
 | browOuterUpLeft / Right | 上、eyebrow_up、brow_up | 1.0 |
 | jawOpen | vrc.v_aa、あ | 1.0 |
-| mouthClose | jawOpen の逆向き | -1.0 |
+| mouthClose | 実際に使われる jawOpen の逆向き（カスタムマッピングや既存の jawOpen にも従う） | -1.0 |
 | mouthFunnel | vrc.v_ou、う | 0.6 |
 | mouthPucker | mouth_narrow | 1.0 |
 | mouthSmileLeft / Right | 口角上げ、mouth_corner_up、mouth_smile | 1.0 |
@@ -71,7 +71,7 @@ v2 は1つのARKit名に1つの動きだけを割り当てる。定義は `Edito
 | cheekPuff | cheek_puku、face_cheek_puku、cheek_inflate、face_cheek_inflate、option_pout | 1.0 |
 | tongueOut | mouth_tongue、tongue_front、tongue_out、ぺろっ | 1.0 |
 
-このほか、視線と、ARKit名に近い名前のシェイプキー（`Smile_L`、`JawForward`、`MouthPress` など）は v1 の定義をそのまま引き継ぎ、v2 の規則より先に試す。
+このほか、視線と、ARKit名に近い名前のシェイプキー（`Smile_L`、`BrowInnerUp`、`JawForward`、`MouthPress` など）は v1 の定義をそのまま引き継ぎ、v2 の規則より先に試す。
 
 v1 にあって v2 に無いものは次のとおり。該当するシェイプキーを持たないアバターでは生成されなくなる。
 
