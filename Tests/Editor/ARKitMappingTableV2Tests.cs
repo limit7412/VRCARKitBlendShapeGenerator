@@ -289,7 +289,9 @@ namespace ARKitBlendShapeGenerator.Tests
         private static FakeMeshRepository GenerateV2(
             (string name, float y)[] shapes,
             List<CustomBlendShapeMapping> customMappings,
-            bool overwriteExisting = false)
+            bool overwriteExisting = false,
+            BlendShapeNaming naming = BlendShapeNaming.ARKit,
+            float intensity = 1.0f)
         {
             var source = MouthMesh(shapes);
             var target = MouthMesh(shapes);
@@ -297,6 +299,8 @@ namespace ARKitBlendShapeGenerator.Tests
             {
                 MappingVersion = AutoMappingVersion.V2,
                 OverwriteExisting = overwriteExisting,
+                OutputNaming = naming,
+                IntensityMultiplier = intensity,
             };
             BlendShapeGenerationEngine.Generate(
                 source,
@@ -383,6 +387,57 @@ namespace ARKitBlendShapeGenerator.Tests
 
             Assert.That(LastY(target, "jawOpen"), Is.EqualTo(-1f).Within(1e-5f));
             Assert.That(LastY(target, "mouthClose"), Is.EqualTo(1f).Within(1e-5f));
+        }
+
+        [Test]
+        public void Generate_V2_MouthCloseInvertsExistingJawOpen_WithoutIntensity()
+        {
+            // 残すjawOpenは既に最終的な形なので、逆向きにも生成強度を掛けない
+            var target = GenerateV2(
+                new[] { ("あ", -1f), ("jawOpen", -3f) },
+                new List<CustomBlendShapeMapping>(),
+                intensity: 0.5f);
+
+            Assert.That(LastY(target, "jawOpen"), Is.EqualTo(-3f).Within(1e-5f));
+            Assert.That(LastY(target, "mouthClose"), Is.EqualTo(3f).Within(1e-5f));
+        }
+
+        [Test]
+        public void Generate_V2_MouthCloseFollowsIntensityOfGeneratedJawOpen()
+        {
+            var target = GenerateV2(
+                new[] { ("あ", -1f) },
+                new List<CustomBlendShapeMapping>(),
+                intensity: 0.5f);
+
+            Assert.That(LastY(target, "jawOpen"), Is.EqualTo(-0.5f).Within(1e-5f));
+            Assert.That(LastY(target, "mouthClose"), Is.EqualTo(0.5f).Within(1e-5f));
+        }
+
+        [TestCase(BlendShapeNaming.UnifiedExpressions)]
+        [TestCase(BlendShapeNaming.Both)]
+        public void Generate_V2_MouthClosedInvertsConvertedJawOpen(BlendShapeNaming naming)
+        {
+            // UE名を出すときは既存のjawOpenが「あ」より優先して変換元になる。逆向きもそれに従う
+            var target = GenerateV2(
+                new[] { ("あ", -1f), ("jawOpen", -3f) },
+                new List<CustomBlendShapeMapping>(),
+                naming: naming,
+                intensity: 0.5f);
+
+            Assert.That(LastY(target, "JawOpen"), Is.EqualTo(-3f).Within(1e-5f));
+            Assert.That(LastY(target, "MouthClosed"), Is.EqualTo(3f).Within(1e-5f));
+        }
+
+        [Test]
+        public void Generate_V2_ConvertsExistingMouthClose_InsteadOfInvertingJawOpen()
+        {
+            var target = GenerateV2(
+                new[] { ("あ", -1f), ("mouthClose", 0.4f) },
+                new List<CustomBlendShapeMapping>(),
+                naming: BlendShapeNaming.UnifiedExpressions);
+
+            Assert.That(LastY(target, "MouthClosed"), Is.EqualTo(0.4f).Within(1e-5f));
         }
 
         [Test]

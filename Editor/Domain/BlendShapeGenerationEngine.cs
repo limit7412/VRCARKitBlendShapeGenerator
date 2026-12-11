@@ -160,16 +160,26 @@ namespace ARKitBlendShapeGenerator.Domain
             /// <summary>カスタムマッピング由来か（利用者の明示的な指定として、変換より優先する）</summary>
             public readonly bool IsCustom;
 
+            /// <summary>
+            /// この計画の形を、別の計画が作る形の逆向きにする（v2のmouthClose）。
+            /// 重みを逆にしたソースから作り直すのではなく、相手を組み立てた結果をそのまま反転する。
+            /// 生成強度、打ち消しの焼き込み、既存シェイプキーの複写といった相手側の扱いがすべて揃うので、
+            /// 両方が同時に最大になったときに必ず打ち消し合う
+            /// </summary>
+            public readonly PlannedBlendShape InverseOf;
+
             public PlannedBlendShape(
                 string arkitName,
                 List<(int index, float weight, BlendShapeSide side)> sources,
                 bool isConversion = false,
-                bool isCustom = false)
+                bool isCustom = false,
+                PlannedBlendShape inverseOf = null)
             {
                 ArkitName = arkitName;
                 Sources = sources;
                 IsConversion = isConversion;
                 IsCustom = isCustom;
+                InverseOf = inverseOf;
             }
         }
 
@@ -517,17 +527,18 @@ namespace ARKitBlendShapeGenerator.Domain
                 plannedBlendShapes,
                 logger);
 
-            AlignMouthCloseWithJawOpen(
-                options,
-                existingShapes,
-                customMappedNames,
-                plannedBlendShapes,
-                logger);
-
             CollectExistingArkitConversions(
                 sourceMesh,
                 options,
                 existingShapes,
+                plannedBlendShapes,
+                logger);
+
+            // 既存のARKitシェイプキーの変換まで含めてjawOpenの出どころが決まってから合わせる
+            AlignMouthCloseWithJawOpen(
+                options,
+                existingShapes,
+                customMappedNames,
                 plannedBlendShapes,
                 logger);
 
@@ -1322,7 +1333,8 @@ namespace ARKitBlendShapeGenerator.Domain
         ///
         /// 対応表が返すmouthCloseは自動マッピングのjawOpenを逆にしたものなので、jawOpenが
         /// カスタムマッピングで作られるときや、メッシュに既にあるjawOpenをそのまま使うときは形が合わない。
-        /// 両方が同時に入ったときに打ち消し合うよう、カスタムと自動の優先順位が決まったあとで作り直す
+        /// 両方が同時に入ったときに打ち消し合うよう、jawOpenの出どころ（カスタム、自動、既存の変換）が
+        /// 決まったあとで、その計画の逆向きとして作り直す
         /// </summary>
         private static void AlignMouthCloseWithJawOpen(
             BlendShapeGenerationOptions options,
@@ -1340,6 +1352,12 @@ namespace ARKitBlendShapeGenerator.Domain
                 return;
             }
 
+            // メッシュに既にあるmouthCloseを変換元にする計画は、用意された形としてそのまま使う
+            if (plannedBlendShapes.Exists(planned => planned.ArkitName == mouthClose && planned.IsConversion))
+            {
+                return;
+            }
+
             plannedBlendShapes.RemoveAll(planned => planned.ArkitName == mouthClose);
 
             bool keepsExisting = SkipsExistingArkitName(options) && !options.OverwriteExisting;
@@ -1348,28 +1366,37 @@ namespace ARKitBlendShapeGenerator.Domain
                 return;
             }
 
-            var sources = new List<(int index, float weight, BlendShapeSide side)>();
-            var plannedJawOpen = plannedBlendShapes.Find(planned => planned.ArkitName == jawOpen);
-            if (plannedJawOpen != null)
+            var basePlan = plannedBlendShapes.Find(planned => planned.ArkitName == jawOpen);
+            if (basePlan == null && keepsExisting && existingShapes.TryGetValue(jawOpen, out int existingJawOpen))
             {
-                foreach (var source in plannedJawOpen.Sources)
-                {
-                    sources.Add((source.index, -source.weight, source.side));
-                }
-            }
-            else if (keepsExisting && existingShapes.TryGetValue(jawOpen, out int existingJawOpen))
-            {
-                // 生成を見送って残すjawOpenがあるときは、その形を逆にする
-                sources.Add((existingJawOpen, -1.0f, BlendShapeSide.Both));
+                // 生成を見送って残すjawOpenがあるときは、その形を逆にする。
+                // 既に最終的な形なので、変換と同じく強度係数も打ち消しも掛けずに読む
+                basePlan = new PlannedBlendShape(
+                    jawOpen,
+                    new List<(int index, float weight, BlendShapeSide side)> { (existingJawOpen, 1.0f, BlendShapeSide.Both) },
+                    isConversion: true);
             }
 
-            if (sources.Count == 0)
+            if (basePlan == null)
             {
                 Log(logger, options, $"Skip auto (no jawOpen to invert): {mouthClose}");
                 return;
             }
 
-            plannedBlendShapes.Add(new PlannedBlendShape(mouthClose, sources));
+            plannedBlendShapes.Add(new PlannedBlendShape(mouthClose, basePlan.Sources, inverseOf: basePlan));
+        }
+
+        private static void Negate(Vector3[] deltas)
+        {
+            if (deltas == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < deltas.Length; i++)
+            {
+                deltas[i] = -deltas[i];
+            }
         }
 
         private static bool SkipsExistingArkitName(BlendShapeGenerationOptions options)
@@ -1469,6 +1496,24 @@ namespace ARKitBlendShapeGenerator.Domain
             DeltaScratch scratch,
             IGenerationLogger logger)
         {
+            if (planned.InverseOf != null)
+            {
+                // 相手の計画をこの出力先の名前と範囲で組み立て、全フレームを反転する
+                var inverted = BuildBlendShape(
+                    sourceMesh, planned.InverseOf, outputName, mask, options, cancellation, scratch, logger);
+                if (inverted != null)
+                {
+                    foreach (var frame in inverted.Frames)
+                    {
+                        Negate(frame.DeltaVertices);
+                        Negate(frame.DeltaNormals);
+                        Negate(frame.DeltaTangents);
+                    }
+                }
+
+                return inverted;
+            }
+
             if (planned.IsConversion)
             {
                 return BuildConversionBlendShape(sourceMesh, planned, outputName, mask, options, logger);
