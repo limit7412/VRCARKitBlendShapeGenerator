@@ -105,7 +105,10 @@ namespace ARKitBlendShapeGenerator.Infra
                 setWeight = 1f,
                 faceTrackingBlendshapeNames = (string[])plan.BlendShapeNames.Clone(),
                 faceTrackingBlendshapeMultipliers = Filled((int)VRCAvatarDescriptor.FaceTrackingKey.Max, 1f),
-                visemeBlendshapeNames = Filled((int)VRC_AvatarDescriptor.Viseme.Count, string.Empty),
+                visemeBlendshapeNames = SelectVisemeNames(
+                    ReadLipSyncVisemes(descriptor, targetRenderer),
+                    (int)VRC_AvatarDescriptor.Viseme.Count,
+                    targetRenderer != null ? targetRenderer.sharedMesh : null),
                 visemeBlendshapeMultipliers = Filled((int)VRC_AvatarDescriptor.Viseme.Count, 1f),
             };
 
@@ -147,7 +150,48 @@ namespace ARKitBlendShapeGenerator.Infra
 #endif
         }
 
+        /// <summary>
+        /// Setのビゼーム欄へ書く名前を決める。DescriptorのLip Syncに設定済みのビゼームを写し、
+        /// 未設定のものと、対象メッシュに無いものは空にする。
+        ///
+        /// Lip Syncのモード「Viseme Blend Shape Face Tracking」では、ビゼームはDescriptorのLip Syncの欄ではなく
+        /// Setのビゼーム欄を通して動く。欄が空のままだと、利用者がそのモードへ切り替えたときに口パクが止まる。
+        /// 従来のモード「Viseme Blend Shape」ではSetのビゼーム欄は使われないので、書いても動きは変わらない
+        /// </summary>
+        /// <param name="lipSyncVisemes">DescriptorのLip Syncのビゼーム（ビゼームの番号順）。写せないときはnull</param>
+        /// <param name="visemeCount">SDKのビゼームの数</param>
+        /// <param name="mesh">Setを適用するメッシュ</param>
+        internal static string[] SelectVisemeNames(string[] lipSyncVisemes, int visemeCount, Mesh mesh)
+        {
+            var names = new string[visemeCount];
+            for (int i = 0; i < visemeCount; i++)
+            {
+                string name = lipSyncVisemes != null && i < lipSyncVisemes.Length ? lipSyncVisemes[i] : null;
+                bool usable = !string.IsNullOrEmpty(name) && mesh != null && mesh.GetBlendShapeIndex(name) >= 0;
+                names[i] = usable ? name : string.Empty;
+            }
+
+            return names;
+        }
+
 #if KX_VRC_NATIVE_FACE_TRACKING
+        /// <summary>
+        /// DescriptorのLip Syncからビゼームのシェイプキー名を読む。
+        /// ビゼームをシェイプキーで動かすモードで、その対象が今回のメッシュのときだけ返す。
+        /// 別のメッシュのビゼームは名前が合うとは限らないので写さない
+        /// </summary>
+        private static string[] ReadLipSyncVisemes(VRCAvatarDescriptor descriptor, SkinnedMeshRenderer targetRenderer)
+        {
+            // 「Viseme Blend Shape Face Tracking」は3.10.6の列挙体に無いことがあるので、名前で判定する
+            bool usesVisemeShapes = descriptor.lipSync.ToString().StartsWith("VisemeBlendShape", StringComparison.Ordinal);
+            if (!usesVisemeShapes || targetRenderer == null || descriptor.VisemeSkinnedMesh != targetRenderer)
+            {
+                return null;
+            }
+
+            return descriptor.VisemeBlendShapes;
+        }
+
         /// <summary>
         /// 対応表のキーの並びがSDKの列挙体と一致するか確かめる。
         /// Setはキーの番号を添字にした配列なので、順序が1つずれると全部の割り当てが別のキーへ行く。
