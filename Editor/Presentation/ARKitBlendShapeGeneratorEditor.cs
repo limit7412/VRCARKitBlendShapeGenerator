@@ -31,8 +31,9 @@ namespace ARKitBlendShapeGenerator.Presentation
         // テスト用の表情を入れる先。ARKit名とUnified Expressions名の両方があるときだけ選べる
         private PreviewShapeGroup _previewExpressionTarget = PreviewShapeGroup.ARKit;
 
-        // テスト用の表情のボタンを1行に並べる数
-        private const int PreviewExpressionColumns = 3;
+        // テスト用の表情ごとのスライダーの値（キーはPreviewTestExpression.Key）。
+        // 個別のシェイプキーの値は共有状態が持つが、表情の強さはこのインスペクタだけが知っている
+        private readonly Dictionary<string, float> _previewExpressionStrengths = new Dictionary<string, float>();
         private Vector2 _scrollPosition;
         private Vector2 _previewScrollPosition;
         private Vector2 _mouthCancellationTargetScrollPosition;
@@ -1320,6 +1321,7 @@ namespace ARKitBlendShapeGenerator.Presentation
             {
                 ARKitBlendShapeGeneratorPreviewState.SetAllWeights(componentId, new string[0], 0f);
                 previewState = ARKitBlendShapeGeneratorPreviewState.Current;
+                _previewExpressionStrengths.Clear();
                 SceneView.RepaintAll();
             }
             if (GUILayout.Button(S("preview.categories"), GUILayout.Width(90)))
@@ -1340,9 +1342,11 @@ namespace ARKitBlendShapeGenerator.Presentation
                 EditorGUILayout.HelpBox(S("preview.ndmf_off_warning"), MessageType.Warning);
             }
 
-            DrawPreviewExpressions(previewCategories, componentId, ref previewState, isNdmfPreviewEnabled);
-
             _previewScrollPosition = EditorGUILayout.BeginScrollView(_previewScrollPosition, GUILayout.MaxHeight(260));
+            if (_showPreviewExpressions)
+            {
+                DrawPreviewExpressions(previewCategories, componentId, ref previewState, isNdmfPreviewEnabled);
+            }
             if (_showPreviewCategoryArkit)
             {
                 DrawPreviewCategory(
@@ -1383,7 +1387,8 @@ namespace ARKitBlendShapeGenerator.Presentation
         }
 
         /// <summary>
-        /// テスト用の表情を描画する。ボタンを押すと、いまの値を捨ててその表情の値だけを入れる
+        /// テスト用の表情を、ほかの区分と同じスライダーの並びで描画する。
+        /// スライダーは表情の強さで、その表情が動かすシェイプキーへ「表情の値 × 強さ」を入れる
         /// </summary>
         private void DrawPreviewExpressions(
             PreviewShapeCategories previewCategories,
@@ -1399,17 +1404,10 @@ namespace ARKitBlendShapeGenerator.Presentation
             }
 
             EditorGUILayout.Space(4);
-            _showPreviewExpressions = EditorGUILayout.Foldout(
-                _showPreviewExpressions,
-                G("preview.expressions"),
-                true);
-            if (!_showPreviewExpressions)
-            {
-                return;
-            }
+            EditorGUILayout.LabelField(G("preview.expressions"), EditorStyles.miniBoldLabel);
 
             // 両方へ同時に入れると同じ形が二重に掛かるので、入れる先は片方だけにする
-            var target = _previewExpressionTarget;
+            var target = hasArkit ? PreviewShapeGroup.ARKit : PreviewShapeGroup.UnifiedExpressions;
             if (hasArkit && hasUnifiedExpressions)
             {
                 var labels = new[]
@@ -1417,54 +1415,104 @@ namespace ARKitBlendShapeGenerator.Presentation
                     new GUIContent(S("preview.category.arkit")),
                     new GUIContent(S("preview.category.unified_expressions")),
                 };
-                int selected = target == PreviewShapeGroup.UnifiedExpressions ? 1 : 0;
-                selected = EditorGUILayout.Popup(G("preview.expressions.target"), selected, labels);
+                int current = _previewExpressionTarget == PreviewShapeGroup.UnifiedExpressions ? 1 : 0;
+                int selected = EditorGUILayout.Popup(G("preview.expressions.target"), current, labels);
                 target = selected == 1 ? PreviewShapeGroup.UnifiedExpressions : PreviewShapeGroup.ARKit;
-                _previewExpressionTarget = target;
-            }
-            else
-            {
-                target = hasUnifiedExpressions ? PreviewShapeGroup.UnifiedExpressions : PreviewShapeGroup.ARKit;
+                if (selected != current)
+                {
+                    // 入れる先を替えたら、前の体系へ入れていた値を抜いてから入れ直す
+                    var previous = _previewExpressionTarget;
+                    _previewExpressionTarget = target;
+                    ApplyPreviewExpressions(
+                        previewCategories,
+                        componentId,
+                        ref previewState,
+                        PreviewTestExpressions.Combine(
+                            _previewExpressionStrengths, previous, AvailableNames(previewCategories, previous)).Keys);
+                    SceneView.RepaintAll();
+                }
             }
 
-            var available = target == PreviewShapeGroup.UnifiedExpressions
+            _previewExpressionTarget = target;
+            var available = AvailableNames(previewCategories, target);
+
+            foreach (var expression in PreviewTestExpressions.GetAll())
+            {
+                var missing = new List<string>();
+                var weights = PreviewTestExpressions.Resolve(expression, target, available, missing);
+                _previewExpressionStrengths.TryGetValue(expression.Key, out float current);
+
+                // 1つも入れられない表情は動かせないようにし、足りないキーはツールチップで知らせる
+                var label = new GUIContent(
+                    S("preview.expression." + expression.Key),
+                    BuildPreviewExpressionTooltip(weights, missing));
+                float next;
+                using (new EditorGUI.DisabledScope(weights.Count == 0))
+                {
+                    EditorGUILayout.BeginHorizontal();
+                    EditorGUILayout.LabelField(label, GUILayout.Width(180));
+                    next = EditorGUILayout.Slider(current, 0f, 1f);
+                    EditorGUILayout.EndHorizontal();
+                }
+
+                if (Mathf.Abs(next - current) <= 0.0001f)
+                {
+                    continue;
+                }
+
+                if (next <= 0.0001f)
+                {
+                    _previewExpressionStrengths.Remove(expression.Key);
+                }
+                else
+                {
+                    _previewExpressionStrengths[expression.Key] = next;
+                }
+
+                ApplyPreviewExpressions(previewCategories, componentId, ref previewState, weights.Keys);
+                _showNdmfOffWarning = !isNdmfPreviewEnabled;
+                SceneView.RepaintAll();
+            }
+        }
+
+        private static HashSet<string> AvailableNames(PreviewShapeCategories previewCategories, PreviewShapeGroup group)
+        {
+            return group == PreviewShapeGroup.UnifiedExpressions
                 ? previewCategories.UnifiedExpressionsSet
                 : previewCategories.ArkitSet;
+        }
 
-            var expressions = PreviewTestExpressions.GetAll();
-            for (int i = 0; i < expressions.Count; i += PreviewExpressionColumns)
+        /// <summary>
+        /// 表情のスライダーの値を、シェイプキーごとの値へ反映する。
+        ///
+        /// 書き換えるのは、動かした表情が触るシェイプキー（touchedNames）と、いずれかの表情が
+        /// 値を入れているシェイプキーだけ。それ以外の、個別のスライダーで入れた値は残す
+        /// </summary>
+        private void ApplyPreviewExpressions(
+            PreviewShapeCategories previewCategories,
+            int componentId,
+            ref ARKitBlendShapeGeneratorPreviewState.Snapshot previewState,
+            IEnumerable<string> touchedNames)
+        {
+            var combined = PreviewTestExpressions.Combine(
+                _previewExpressionStrengths,
+                _previewExpressionTarget,
+                AvailableNames(previewCategories, _previewExpressionTarget));
+
+            var weights = previewState.ActiveComponentInstanceId == componentId
+                ? new Dictionary<string, float>(previewState.WeightsByArkitName)
+                : new Dictionary<string, float>();
+            foreach (var name in touchedNames)
             {
-                EditorGUILayout.BeginHorizontal();
-                for (int column = 0; column < PreviewExpressionColumns; column++)
-                {
-                    if (i + column >= expressions.Count)
-                    {
-                        // 最後の行でもボタンの幅を揃える
-                        GUILayout.Label(GUIContent.none, GUILayout.MinWidth(0f));
-                        continue;
-                    }
-
-                    var expression = expressions[i + column];
-                    var missing = new List<string>();
-                    var weights = PreviewTestExpressions.Resolve(expression, target, available, missing);
-
-                    // 1つも入れられない表情は押せないようにし、足りないキーはツールチップで知らせる
-                    var content = new GUIContent(
-                        S("preview.expression." + expression.Key),
-                        BuildPreviewExpressionTooltip(weights, missing));
-                    using (new EditorGUI.DisabledScope(weights.Count == 0))
-                    {
-                        if (GUILayout.Button(content, EditorStyles.miniButton, GUILayout.MinWidth(0f)))
-                        {
-                            ARKitBlendShapeGeneratorPreviewState.ReplaceWeights(componentId, weights);
-                            previewState = ARKitBlendShapeGeneratorPreviewState.Current;
-                            _showNdmfOffWarning = !isNdmfPreviewEnabled;
-                            SceneView.RepaintAll();
-                        }
-                    }
-                }
-                EditorGUILayout.EndHorizontal();
+                weights.Remove(name);
             }
+            foreach (var pair in combined)
+            {
+                weights[pair.Key] = pair.Value;
+            }
+
+            ARKitBlendShapeGeneratorPreviewState.ReplaceWeights(componentId, weights);
+            previewState = ARKitBlendShapeGeneratorPreviewState.Current;
         }
 
         private static string BuildPreviewExpressionTooltip(Dictionary<string, float> weights, List<string> missing)
@@ -1487,6 +1535,11 @@ namespace ARKitBlendShapeGenerator.Presentation
         {
             var menu = new GenericMenu();
 
+            menu.AddItem(new GUIContent(S("preview.expressions")), _showPreviewExpressions, () =>
+            {
+                _showPreviewExpressions = !_showPreviewExpressions;
+                Repaint();
+            });
             menu.AddItem(new GUIContent(S("preview.category.arkit")), _showPreviewCategoryArkit, () =>
             {
                 _showPreviewCategoryArkit = !_showPreviewCategoryArkit;

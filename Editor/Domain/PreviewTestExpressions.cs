@@ -25,7 +25,7 @@ namespace ARKitBlendShapeGenerator.Domain
     ///
     /// フェイストラッキングは1つのキーだけを動かすことがほとんど無く、笑えば口角、頬、目が同時に動く。
     /// スライダーを1本ずつ動かして形を確かめても、同時に入ったときの破綻（目が閉じすぎる、
-    /// 口が開きすぎる、眉が傾く）は見つからない。実際に出やすい組み合わせを1回の操作で入れられるようにする。
+    /// 口が開きすぎる、眉が傾く）は見つからない。実際に出やすい組み合わせを1本のスライダーで入れられるようにする。
     ///
     /// 値はトラッカーの実測ではなく、表情ごとに同時に動くキーを想定して決めたもの。
     /// 「口まわりすべて」のような項目は、ありえない入力でどこまで崩れるかを見るための上限の確認用
@@ -136,6 +136,42 @@ namespace ARKitBlendShapeGenerator.Domain
                 if (!found)
                 {
                     missing?.Add(pair.Key);
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// 表情ごとの強さ（0〜1）から、シェイプキー名ごとの値を求める。
+        ///
+        /// 表情の値に強さを掛け、複数の表情が同じシェイプキーを動かすときは足し合わせて1で頭打ちにする。
+        /// 強さが0の表情は結果に関わらない
+        /// </summary>
+        /// <param name="strengths">表情のKeyごとの強さ</param>
+        public static Dictionary<string, float> Combine(
+            IReadOnlyDictionary<string, float> strengths,
+            PreviewShapeGroup group,
+            ICollection<string> availableShapeNames)
+        {
+            var result = new Dictionary<string, float>();
+            if (strengths == null)
+            {
+                return result;
+            }
+
+            foreach (var expression in Expressions)
+            {
+                if (!strengths.TryGetValue(expression.Key, out float strength) || strength <= 0f)
+                {
+                    continue;
+                }
+
+                foreach (var pair in Resolve(expression, group, availableShapeNames))
+                {
+                    result.TryGetValue(pair.Key, out float current);
+                    float next = current + pair.Value * strength;
+                    result[pair.Key] = next > 1f ? 1f : next;
                 }
             }
 

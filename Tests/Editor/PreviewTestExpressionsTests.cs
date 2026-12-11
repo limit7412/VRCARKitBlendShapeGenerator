@@ -162,6 +162,45 @@ namespace ARKitBlendShapeGenerator.Tests
             Assert.That(missing, Is.EqualTo(new[] { "eyeBlinkLeft", "eyeBlinkRight" }));
         }
 
+        [Test]
+        public void Combine_ScalesExpressionByStrength()
+        {
+            var weights = PreviewTestExpressions.Combine(
+                new Dictionary<string, float> { { "jaw_open_mouth_closed", 0.5f } },
+                PreviewShapeGroup.ARKit,
+                new HashSet<string> { "jawOpen", "mouthClose" });
+
+            Assert.That(weights["jawOpen"], Is.EqualTo(0.2f).Within(1e-6f));
+            Assert.That(weights["mouthClose"], Is.EqualTo(0.2f).Within(1e-6f));
+        }
+
+        [Test]
+        public void Combine_AddsExpressionsOnTheSameKey_AndClampsToOne()
+        {
+            // jawOpenは「発話あ」0.6と「驚き」0.5で1.1になるので、1で頭打ちにする
+            var weights = PreviewTestExpressions.Combine(
+                new Dictionary<string, float> { { "talk_a", 1.0f }, { "surprise", 1.0f } },
+                PreviewShapeGroup.ARKit,
+                new HashSet<string> { "jawOpen", "eyeWideLeft" });
+
+            Assert.That(weights["jawOpen"], Is.EqualTo(1.0f));
+            Assert.That(weights["eyeWideLeft"], Is.EqualTo(0.8f).Within(1e-6f));
+        }
+
+        [Test]
+        public void Combine_IgnoresZeroStrengthAndUnknownKeys()
+        {
+            var weights = PreviewTestExpressions.Combine(
+                new Dictionary<string, float> { { "blink", 0f }, { "not_an_expression", 1.0f } },
+                PreviewShapeGroup.ARKit,
+                new HashSet<string> { "eyeBlinkLeft", "eyeBlinkRight" });
+
+            Assert.That(weights, Is.Empty);
+            Assert.That(
+                PreviewTestExpressions.Combine(null, PreviewShapeGroup.ARKit, new HashSet<string>()),
+                Is.Empty);
+        }
+
         [TestCase("ja-jp.po")]
         [TestCase("en-us.po")]
         public void Expressions_HaveLabelsInEveryLanguage(string fileName)
