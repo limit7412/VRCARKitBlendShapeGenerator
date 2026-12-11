@@ -345,7 +345,7 @@ msgid "preview.expressions"
 msgstr "Test Expressions"
 
 msgid "preview.expressions.tooltip"
-msgstr "Sets several keys at once to check combinations that are common in real tracking. Pressing a button discards the current values and applies only that expression. Hover a button to see the values it sets"
+msgstr "Sets several keys at once to check combinations that are common in real tracking. Each slider is the strength of an expression; hover its name to see the values applied at full strength. When several expressions are active, values for the same key are added together"
 
 msgid "preview.expressions.target"
 msgstr "Apply To"
