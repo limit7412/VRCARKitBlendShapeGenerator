@@ -15,7 +15,7 @@ workflows:
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
         - 'actions/upload-artifact@v7.0.2'
-        - 'game-ci/unity-test-runner@v4.4.0'
+        - 'game-ci/unity-test-runner@v4.4.1'
     '.github/workflows/verify-lockfile.yml':
         - 'actions/checkout@v7.0.1'
 dependencies:
@@ -34,9 +34,9 @@ dependencies:
         commit: 'sha1-cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         owner_id: 44036562
         repo_id: 192625955
-    'game-ci/unity-test-runner@v4.4.0':
-        ref: 'v4.4.0'
-        commit: 'sha1-32e57712352b500e17974b245a6dce9e11a73213'
+    'game-ci/unity-test-runner@v4.4.1':
+        ref: 'v4.4.1'
+        commit: 'sha1-bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a'
         owner_id: 66185740
         repo_id: 225025427
     'softprops/action-gh-release@v3.0.5':
