@@ -422,7 +422,7 @@ jobs:
       # 他のアクションはNode 24を実行環境とする版へ上げているが、これはv4が最新であり
       # Node 20のまま。上流が新しいメジャーを出すまでは追随できない。
       - name: Run EditMode tests
-        uses: game-ci/unity-test-runner@v4.4.0
+        uses: game-ci/unity-test-runner@v4.4.1
         # UNITY_LICENSEは渡さない。渡すとgame-ciが.ulfでの認証を先に試し、
         # 機械の紐付け違いで退けられた後のフォールバックはPersonalを取得できない。
         # 渡さなければ、UNITY_SERIALがあればシリアル、無ければアカウント（Personal）で
