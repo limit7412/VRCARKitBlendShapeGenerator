@@ -87,6 +87,12 @@ msgstr "v2（推奨）"
 msgid "inspector.mapping_version.v2_available"
 msgstr "新しい対応表 v2 が使えます。笑顔で目が閉じる、口が開きすぎるといった動きを抑えます。切り替えると生成結果が変わるので、プレビューで確認してください。"
 
+msgid "prop.mouth_open_limit"
+msgstr "口の開きの上限"
+
+msgid "prop.mouth_open_limit.tooltip"
+msgstr "口を最大まで開けたときの開き具合。自動マッピングで作るjawOpenを、元のシェイプキーに対するこの割合（0.8なら80%）で生成します。トラッカーの値が最大になっても口が開きすぎません。v2のmouthCloseも同じ割合になります。カスタムマッピングと既存のシェイプキーには掛かりません。新しく追加したコンポーネントは0.8、更新前からあるコンポーネントは1のままです。"
+
 msgid "auto_mappings.description.v2"
 msgstr "v2では、シェイプキー名の大文字小文字と区切り文字（. _ - 空白）の違いを無視して照合します。「_L」「_R」付きの候補は左右別のシェイプキーの対を表し、_Left / _Right や連番付きの名前も同じ対として扱います。mouthCloseはjawOpenの逆向きとして生成します。"
 

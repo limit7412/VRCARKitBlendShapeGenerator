@@ -31,6 +31,7 @@ namespace ARKitBlendShapeGenerator.Domain
         public float BlendWidth { get; set; }
         public float ProceduralMouthIntensity { get; set; }
         public float MouthCancellationStrength { get; set; }
+        public float MouthOpenLimit { get; set; }
 
         // 1回の操作で1度だけ変わる値
         public bool EnableLeftRightSplit { get; set; }
@@ -74,7 +75,8 @@ namespace ARKitBlendShapeGenerator.Domain
             if (!Mathf.Approximately(IntensityMultiplier, other.IntensityMultiplier) ||
                 !Mathf.Approximately(BlendWidth, other.BlendWidth) ||
                 !Mathf.Approximately(ProceduralMouthIntensity, other.ProceduralMouthIntensity) ||
-                !Mathf.Approximately(MouthCancellationStrength, other.MouthCancellationStrength))
+                !Mathf.Approximately(MouthCancellationStrength, other.MouthCancellationStrength) ||
+                !Mathf.Approximately(MouthOpenLimit, other.MouthOpenLimit))
             {
                 return PreviewSettingsChange.Continuous;
             }

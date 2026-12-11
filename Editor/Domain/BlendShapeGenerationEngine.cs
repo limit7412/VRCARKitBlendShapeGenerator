@@ -40,6 +40,16 @@ namespace ARKitBlendShapeGenerator.Domain
 
         public AutoMappingVersion MappingVersion { get; set; } = AutoMappingVersion.V1;
 
+        /// <summary>
+        /// 口の開きの上限（0〜1）。自動マッピングで作るjawOpenに掛ける。
+        /// v2のmouthCloseはjawOpenを組み立てた結果の逆向きなので、同じ割合になる。
+        /// カスタムマッピングは利用者が重みを決めた形、既存シェイプキーの変換は最終的な形なので掛けない
+        /// </summary>
+        public float MouthOpenLimit { get; set; } = 1.0f;
+
+        /// <summary>口の開きの上限を掛けるARKit名</summary>
+        internal const string MouthOpenLimitTargetName = "jawOpen";
+
         public bool Debug { get; set; }
 
         /// <summary>
@@ -67,6 +77,7 @@ namespace ARKitBlendShapeGenerator.Domain
                 // UE専用キーの手続き的生成は、口の手続き的生成の設定に従う
                 EnableProceduralUnifiedExpressionsOnlyShapes = component.enableProceduralMouthShapes,
                 MappingVersion = component.mappingVersion,
+                MouthOpenLimit = Mathf.Clamp01(component.mouthOpenLimit),
                 Debug = component.debugMode
             };
         }
@@ -1837,6 +1848,11 @@ namespace ARKitBlendShapeGenerator.Domain
                 sourceMesh.GetBlendShapeFrameVertices(index, targetFrame, srcDeltaV, srcDeltaN, srcDeltaT);
 
                 float adjustedWeight = weight * options.IntensityMultiplier;
+                if (!planned.IsCustom && planned.ArkitName == BlendShapeGenerationOptions.MouthOpenLimitTargetName)
+                {
+                    adjustedWeight *= options.MouthOpenLimit;
+                }
+
                 for (int i = 0; i < vertexCount; i++)
                 {
                     float sideMultiplier = 1.0f;

@@ -87,6 +87,12 @@ msgstr "v2 (recommended)"
 msgid "inspector.mapping_version.v2_available"
 msgstr "The new mapping table v2 is available. It reduces eyes closing while smiling and the mouth opening too far. Switching changes the generated result, so check it in the preview."
 
+msgid "prop.mouth_open_limit"
+msgstr "Mouth Open Limit"
+
+msgid "prop.mouth_open_limit.tooltip"
+msgstr "How far the mouth opens at its maximum. The jawOpen blend shape made by auto mapping is generated at this ratio of the source shape (0.8 = 80%), so the mouth does not open too far when the tracker value reaches its maximum. The v2 mouthClose follows the same ratio. Custom mappings and existing blend shapes are not affected. Newly added components start at 0.8; components from before the update stay at 1."
+
 msgid "auto_mappings.description.v2"
 msgstr "In v2, names are matched ignoring case and separators (. _ - and spaces). Candidates ending in \"_L\" / \"_R\" stand for a left/right pair of blend shapes; _Left / _Right and numbered names are treated as the same pair. mouthClose is generated as the inverse of jawOpen."
 

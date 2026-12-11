@@ -99,6 +99,7 @@ Inspectorでコンポーネントの歯車メニューから **Move to Separate 
 | **Blend Width** | 左右分割時のグラデーション幅（中央付近で左右をブレンドする範囲、0.001〜0.1。メッシュローカル座標で中心から片側への幅を指定するため、グラデーション全体は指定値の2倍） |
 | **Overwrite Existing** | 既存のARKit BlendShapeを上書きする |
 | **Mapping Version** | 自動マッピングに使う対応表の版。新しく追加したコンポーネントは v2、更新前からあるコンポーネントは v1 のまま。違いは後述の「自動マッピングの版」を参照 |
+| **Mouth Open Limit** | 口の開きの上限（0.1〜1）。自動マッピングで作る jawOpen を、元のシェイプキーに対するこの割合で生成する。トラッカーの値が最大になっても口が開きすぎない。v2 の mouthClose も同じ割合になる。カスタムマッピングと既存のシェイプキーには掛からない。新しく追加したコンポーネントは 0.8（80%）、更新前からあるコンポーネントは 1 のまま |
 | **Output Naming** | 生成するBlendShapeの名前の体系（デフォルト: ARKit）。Unified Expressionsと両方はVRChatのネイティブフェイストラッキング向けの選択肢で、後述の「出力名の種別」を参照 |
 | **Also Generate UE-Only Blend Shapes** | ARKitに対応する形が無いUnified ExpressionsのキーのBlendShape を追加で生成する（デフォルト: 無効）。Output NamingがUnified Expressionsまたは両方のときだけ働く。後述の「UE専用シェイプキー」を参照 |
 | **Write Native FT Blendshapes Set** | ビルド時に、VRChatのネイティブフェイストラッキング用のBlendshapes SetをAvatar Descriptorへ書き込む（デフォルト: 無効）。後述の「ネイティブフェイストラッキングのBlendshapes Set（実験的）」を参照 |
