@@ -1,0 +1,165 @@
+using System.Collections.Generic;
+
+namespace ARKitBlendShapeGenerator.Domain
+{
+    /// <summary>
+    /// プレビューで試すための表情1件。複数のキーへ同時に値を入れる
+    /// </summary>
+    internal sealed class PreviewTestExpression
+    {
+        /// <summary>表示名の翻訳キーに使う識別子（preview.expression.{Key}）</summary>
+        public readonly string Key;
+
+        /// <summary>ARKit名ごとの値（0〜1）。左右のあるキーは左右とも展開済み</summary>
+        public readonly IReadOnlyList<KeyValuePair<string, float>> Weights;
+
+        public PreviewTestExpression(string key, IReadOnlyList<KeyValuePair<string, float>> weights)
+        {
+            Key = key;
+            Weights = weights;
+        }
+    }
+
+    /// <summary>
+    /// テスト用の表情の定義。
+    ///
+    /// フェイストラッキングは1つのキーだけを動かすことがほとんど無く、笑えば口角、頬、目が同時に動く。
+    /// スライダーを1本ずつ動かして形を確かめても、同時に入ったときの破綻（目が閉じすぎる、
+    /// 口が開きすぎる、眉が傾く）は見つからない。実際に出やすい組み合わせを1回の操作で入れられるようにする。
+    ///
+    /// 値はトラッカーの実測ではなく、表情ごとに同時に動くキーを想定して決めたもの。
+    /// 「口まわりすべて」のような項目は、ありえない入力でどこまで崩れるかを見るための上限の確認用
+    /// </summary>
+    internal static class PreviewTestExpressions
+    {
+        private static readonly HashSet<string> KnownArkitNames = new HashSet<string>(ARKitBlendShapeNames.GetAll());
+
+        private static readonly PreviewTestExpression[] Expressions =
+        {
+            // === 目 ===
+            Define("blink", ("eyeBlink", 1.0f)),
+            Define("half_blink", ("eyeBlink", 0.5f)),
+            Define("wink_left",
+                ("eyeBlinkLeft", 1.0f), ("mouthSmileLeft", 0.6f), ("cheekSquintLeft", 0.6f), ("eyeSquintRight", 0.2f)),
+
+            // === 笑顔 ===
+            Define("smile", ("mouthSmile", 0.5f), ("cheekSquint", 0.3f), ("eyeSquint", 0.3f)),
+            Define("big_smile",
+                ("mouthSmile", 0.9f), ("cheekSquint", 0.7f), ("eyeSquint", 0.6f),
+                ("jawOpen", 0.25f), ("mouthUpperUp", 0.3f), ("mouthStretch", 0.2f)),
+            Define("big_smile_brow",
+                ("mouthSmile", 0.9f), ("cheekSquint", 0.7f), ("eyeSquint", 0.6f),
+                ("jawOpen", 0.25f), ("mouthUpperUp", 0.3f), ("mouthStretch", 0.2f),
+                ("browInnerUp", 0.5f), ("browOuterUp", 0.3f)),
+            Define("smile_blink",
+                ("mouthSmile", 0.9f), ("cheekSquint", 0.7f), ("eyeSquint", 0.6f),
+                ("jawOpen", 0.25f), ("mouthUpperUp", 0.3f), ("mouthStretch", 0.2f),
+                ("eyeBlink", 1.0f)),
+
+            // === 発話 ===
+            Define("talk_a", ("jawOpen", 0.6f), ("mouthLowerDown", 0.4f), ("mouthUpperUp", 0.2f)),
+            Define("talk_i",
+                ("jawOpen", 0.1f), ("mouthStretch", 0.5f), ("mouthSmile", 0.3f),
+                ("mouthUpperUp", 0.3f), ("mouthLowerDown", 0.3f)),
+            Define("talk_u", ("jawOpen", 0.15f), ("mouthPucker", 0.7f), ("mouthFunnel", 0.4f)),
+            Define("talk_e",
+                ("jawOpen", 0.3f), ("mouthStretch", 0.3f), ("mouthLowerDown", 0.4f), ("mouthUpperUp", 0.2f)),
+            Define("talk_o", ("jawOpen", 0.4f), ("mouthFunnel", 0.7f), ("mouthPucker", 0.3f)),
+
+            // === 感情 ===
+            Define("surprise",
+                ("eyeWide", 0.8f), ("browInnerUp", 0.8f), ("browOuterUp", 0.8f), ("jawOpen", 0.5f)),
+            Define("angry",
+                ("browDown", 0.9f), ("noseSneer", 0.5f), ("eyeSquint", 0.4f),
+                ("mouthFrown", 0.5f), ("mouthPress", 0.3f)),
+            Define("sad",
+                ("browInnerUp", 0.8f), ("mouthFrown", 0.7f), ("eyeSquint", 0.2f), ("mouthShrugLower", 0.3f)),
+
+            // === 口と頬 ===
+            Define("jaw_open_mouth_closed", ("jawOpen", 0.4f), ("mouthClose", 0.4f)),
+            Define("cheek_puff", ("cheekPuff", 1.0f), ("mouthPucker", 0.2f)),
+            Define("kiss", ("mouthPucker", 1.0f), ("mouthFunnel", 0.3f)),
+            Define("tongue_out", ("tongueOut", 1.0f), ("jawOpen", 0.4f)),
+            Define("mouth_left", ("mouthLeft", 0.8f), ("jawLeft", 0.4f)),
+
+            // === 上限の確認 ===
+            Define("brow_up_max", ("browInnerUp", 1.0f), ("browOuterUp", 1.0f)),
+            Define("mouth_all_half",
+                ("jawOpen", 0.5f), ("mouthSmile", 0.5f), ("mouthStretch", 0.5f),
+                ("mouthUpperUp", 0.5f), ("mouthLowerDown", 0.5f), ("mouthFunnel", 0.25f)),
+            Define("mouth_all_max",
+                ("jawOpen", 1.0f), ("mouthSmile", 1.0f), ("mouthStretch", 1.0f),
+                ("mouthUpperUp", 1.0f), ("mouthLowerDown", 1.0f), ("mouthFunnel", 0.5f)),
+        };
+
+        public static IReadOnlyList<PreviewTestExpression> GetAll() => Expressions;
+
+        /// <summary>
+        /// 表情を、指定した名前の体系のシェイプキー名ごとの値へ展開する。
+        ///
+        /// ARKit名とUnified Expressions名の両方へ同時に入れると同じ形が二重に掛かるので、
+        /// 入れる先は片方の体系だけにする。Unified Expressionsで左右や上下に分かれるキーは、
+        /// 分かれた先すべてへ同じ値を入れる（足し合わせると元の形に戻る）。
+        /// メッシュに無いシェイプキーは結果に含めず、missingへARKit名を返す
+        /// </summary>
+        /// <param name="group">入れる先の名前の体系。ARKitかUnifiedExpressions</param>
+        /// <param name="availableShapeNames">プレビューで操作できるシェイプキー名</param>
+        /// <param name="missing">操作できるシェイプキーが1つも無かったキーのARKit名</param>
+        public static Dictionary<string, float> Resolve(
+            PreviewTestExpression expression,
+            PreviewShapeGroup group,
+            ICollection<string> availableShapeNames,
+            List<string> missing = null)
+        {
+            var result = new Dictionary<string, float>();
+            if (expression == null || availableShapeNames == null)
+            {
+                return result;
+            }
+
+            var naming = group == PreviewShapeGroup.UnifiedExpressions
+                ? BlendShapeNaming.UnifiedExpressions
+                : BlendShapeNaming.ARKit;
+
+            foreach (var pair in expression.Weights)
+            {
+                bool found = false;
+                foreach (var output in OutputBlendShapeNameTable.Resolve(pair.Key, naming))
+                {
+                    if (availableShapeNames.Contains(output.Name))
+                    {
+                        result[output.Name] = pair.Value;
+                        found = true;
+                    }
+                }
+
+                if (!found)
+                {
+                    missing?.Add(pair.Key);
+                }
+            }
+
+            return result;
+        }
+
+        private static PreviewTestExpression Define(string key, params (string name, float weight)[] weights)
+        {
+            var expanded = new List<KeyValuePair<string, float>>();
+            foreach (var (name, weight) in weights)
+            {
+                // 左右のあるキーは、左右を省いた名前で両側をまとめて指定できる
+                if (!KnownArkitNames.Contains(name) && KnownArkitNames.Contains(name + "Left"))
+                {
+                    expanded.Add(new KeyValuePair<string, float>(name + "Left", weight));
+                    expanded.Add(new KeyValuePair<string, float>(name + "Right", weight));
+                }
+                else
+                {
+                    expanded.Add(new KeyValuePair<string, float>(name, weight));
+                }
+            }
+
+            return new PreviewTestExpression(key, expanded);
+        }
+    }
+}

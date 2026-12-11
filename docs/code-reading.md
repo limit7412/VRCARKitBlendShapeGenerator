@@ -114,6 +114,7 @@ Modular Avatarより前に置くのは、Jerry's Templates（MAプレハブ）�
 `Editor/Presentation/ARKitBlendShapeGeneratorEditor.cs` がカスタムエディタである。
 設定UIのほか、自動マッピング一覧の表示（`AutoMappingSummary` がマッピング定義から組み立てる）と、生成シェイプをスライダーで動かすプレビュー再生を持つ。
 プレビュー再生は `ARKitBlendShapeGeneratorPreviewState`（`PublishedValue` によるエディタ全体の共有状態）へウェイトを書き、プレビューノードが毎フレームそれをプロキシへ適用する。
+一覧の区分（ARKit名か Unified Expressions名か）は `PreviewShapeGroups`、複数のキーへ同時に値を入れるテスト用の表情は `PreviewTestExpressions` が持つ。
 
 ### 更新の確認
 

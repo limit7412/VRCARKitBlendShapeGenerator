@@ -332,11 +332,98 @@ msgstr "Categories"
 msgid "preview.ndmf_off_warning"
 msgstr "NDMF Preview is OFF, so value changes are not reflected in the scene view."
 
-msgid "preview.category.custom"
-msgstr "Custom"
+msgid "preview.category.arkit"
+msgstr "ARKit"
 
-msgid "preview.category.auto"
-msgstr "Auto-generated"
+msgid "preview.category.unified_expressions"
+msgstr "Unified Expressions"
+
+msgid "preview.category.other"
+msgstr "Other (Custom)"
+
+msgid "preview.expressions"
+msgstr "Test Expressions"
+
+msgid "preview.expressions.tooltip"
+msgstr "Sets several keys at once to check combinations that are common in real tracking. Pressing a button discards the current values and applies only that expression. Hover a button to see the values it sets"
+
+msgid "preview.expressions.target"
+msgstr "Apply To"
+
+msgid "preview.expressions.target.tooltip"
+msgstr "Applying to both ARKit and Unified Expressions names would double the same shape, so only one of them is used"
+
+msgid "preview.expressions.missing"
+msgstr "Not applied because the blend shape is missing: {0}"
+
+msgid "preview.expression.blink"
+msgstr "Blink"
+
+msgid "preview.expression.half_blink"
+msgstr "Half Blink"
+
+msgid "preview.expression.wink_left"
+msgstr "Left Wink"
+
+msgid "preview.expression.smile"
+msgstr "Smile"
+
+msgid "preview.expression.big_smile"
+msgstr "Big Smile"
+
+msgid "preview.expression.big_smile_brow"
+msgstr "Big Smile + Brows"
+
+msgid "preview.expression.smile_blink"
+msgstr "Smile + Blink"
+
+msgid "preview.expression.talk_a"
+msgstr "Speech \"A\""
+
+msgid "preview.expression.talk_i"
+msgstr "Speech \"I\""
+
+msgid "preview.expression.talk_u"
+msgstr "Speech \"U\""
+
+msgid "preview.expression.talk_e"
+msgstr "Speech \"E\""
+
+msgid "preview.expression.talk_o"
+msgstr "Speech \"O\""
+
+msgid "preview.expression.surprise"
+msgstr "Surprise"
+
+msgid "preview.expression.angry"
+msgstr "Angry"
+
+msgid "preview.expression.sad"
+msgstr "Sad"
+
+msgid "preview.expression.jaw_open_mouth_closed"
+msgstr "Jaw Open, Mouth Closed"
+
+msgid "preview.expression.cheek_puff"
+msgstr "Cheek Puff"
+
+msgid "preview.expression.kiss"
+msgstr "Kiss"
+
+msgid "preview.expression.tongue_out"
+msgstr "Tongue Out"
+
+msgid "preview.expression.mouth_left"
+msgstr "Mouth Left"
+
+msgid "preview.expression.brow_up_max"
+msgstr "Brows Up Max"
+
+msgid "preview.expression.mouth_all_half"
+msgstr "All Mouth Keys 50%"
+
+msgid "preview.expression.mouth_all_max"
+msgstr "All Mouth Keys Max"
 
 msgid "preview.category.original"
 msgstr "Original BlendShapes"

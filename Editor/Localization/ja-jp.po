@@ -332,11 +332,98 @@ msgstr "カテゴリ"
 msgid "preview.ndmf_off_warning"
 msgstr "NDMF PreviewがOFFのため、値の変更は見た目に反映されません。"
 
-msgid "preview.category.custom"
-msgstr "カスタム"
+msgid "preview.category.arkit"
+msgstr "ARKit"
 
-msgid "preview.category.auto"
-msgstr "自動生成"
+msgid "preview.category.unified_expressions"
+msgstr "Unified Expressions"
+
+msgid "preview.category.other"
+msgstr "その他（カスタム）"
+
+msgid "preview.expressions"
+msgstr "テスト用の表情"
+
+msgid "preview.expressions.tooltip"
+msgstr "複数のキーへ同時に値を入れて、実際のトラッキングで出やすい組み合わせを確かめます。押すと、いまの値を捨ててその表情の値だけを入れます。入る値はボタンのツールチップで確認できます"
+
+msgid "preview.expressions.target"
+msgstr "入れる先"
+
+msgid "preview.expressions.target.tooltip"
+msgstr "ARKit名とUnified Expressions名の両方へ入れると同じ形が二重に掛かるため、どちらか片方へ入れます"
+
+msgid "preview.expressions.missing"
+msgstr "シェイプキーが無いため入らないキー: {0}"
+
+msgid "preview.expression.blink"
+msgstr "まばたき"
+
+msgid "preview.expression.half_blink"
+msgstr "半目"
+
+msgid "preview.expression.wink_left"
+msgstr "左ウィンク"
+
+msgid "preview.expression.smile"
+msgstr "微笑み"
+
+msgid "preview.expression.big_smile"
+msgstr "満面の笑み"
+
+msgid "preview.expression.big_smile_brow"
+msgstr "満面の笑み＋眉"
+
+msgid "preview.expression.smile_blink"
+msgstr "笑顔でまばたき"
+
+msgid "preview.expression.talk_a"
+msgstr "発話「あ」"
+
+msgid "preview.expression.talk_i"
+msgstr "発話「い」"
+
+msgid "preview.expression.talk_u"
+msgstr "発話「う」"
+
+msgid "preview.expression.talk_e"
+msgstr "発話「え」"
+
+msgid "preview.expression.talk_o"
+msgstr "発話「お」"
+
+msgid "preview.expression.surprise"
+msgstr "驚き"
+
+msgid "preview.expression.angry"
+msgstr "怒り"
+
+msgid "preview.expression.sad"
+msgstr "悲しみ"
+
+msgid "preview.expression.jaw_open_mouth_closed"
+msgstr "口を閉じて顎を下げる"
+
+msgid "preview.expression.cheek_puff"
+msgstr "頬を膨らませる"
+
+msgid "preview.expression.kiss"
+msgstr "キス"
+
+msgid "preview.expression.tongue_out"
+msgstr "舌を出す"
+
+msgid "preview.expression.mouth_left"
+msgstr "口を左へ"
+
+msgid "preview.expression.brow_up_max"
+msgstr "眉上げ最大"
+
+msgid "preview.expression.mouth_all_half"
+msgstr "口まわりすべて50%"
+
+msgid "preview.expression.mouth_all_max"
+msgstr "口まわりすべて最大"
 
 msgid "preview.category.original"
 msgstr "元からあるBlendShape"
