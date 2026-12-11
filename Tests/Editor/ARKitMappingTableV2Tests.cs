@@ -291,16 +291,19 @@ namespace ARKitBlendShapeGenerator.Tests
             List<CustomBlendShapeMapping> customMappings,
             bool overwriteExisting = false,
             BlendShapeNaming naming = BlendShapeNaming.ARKit,
-            float intensity = 1.0f)
+            float intensity = 1.0f,
+            float mouthOpenLimit = 1.0f,
+            AutoMappingVersion version = AutoMappingVersion.V2)
         {
             var source = MouthMesh(shapes);
             var target = MouthMesh(shapes);
             var options = new BlendShapeGenerationOptions
             {
-                MappingVersion = AutoMappingVersion.V2,
+                MappingVersion = version,
                 OverwriteExisting = overwriteExisting,
                 OutputNaming = naming,
                 IntensityMultiplier = intensity,
+                MouthOpenLimit = mouthOpenLimit,
             };
             BlendShapeGenerationEngine.Generate(
                 source,
@@ -412,6 +415,72 @@ namespace ARKitBlendShapeGenerator.Tests
 
             Assert.That(LastY(target, "jawOpen"), Is.EqualTo(-0.5f).Within(1e-5f));
             Assert.That(LastY(target, "mouthClose"), Is.EqualTo(0.5f).Within(1e-5f));
+        }
+
+        [Test]
+        public void Generate_MouthOpenLimit_ScalesJawOpenAndItsInverse()
+        {
+            // 口の開きの上限は生成強度と掛け合わさり、v2のmouthCloseも同じ割合になる
+            var target = GenerateV2(
+                new[] { ("あ", -1f) },
+                new List<CustomBlendShapeMapping>(),
+                intensity: 0.5f,
+                mouthOpenLimit: 0.8f);
+
+            Assert.That(LastY(target, "jawOpen"), Is.EqualTo(-0.4f).Within(1e-5f));
+            Assert.That(LastY(target, "mouthClose"), Is.EqualTo(0.4f).Within(1e-5f));
+        }
+
+        [Test]
+        public void Generate_MouthOpenLimit_LeavesOtherMouthShapesAlone()
+        {
+            // 同じ「あ」から作るmouthLowerDownには掛けない
+            var limited = GenerateV2(
+                new[] { ("あ", -1f) }, new List<CustomBlendShapeMapping>(), mouthOpenLimit: 0.8f);
+            var full = GenerateV2(
+                new[] { ("あ", -1f) }, new List<CustomBlendShapeMapping>());
+
+            Assert.That(
+                LastY(limited, "mouthLowerDownLeft"),
+                Is.EqualTo(LastY(full, "mouthLowerDownLeft")).Within(1e-6f));
+        }
+
+        [Test]
+        public void Generate_MouthOpenLimit_AppliesToV1JawOpen()
+        {
+            var target = GenerateV2(
+                new[] { ("あ", -1f) },
+                new List<CustomBlendShapeMapping>(),
+                mouthOpenLimit: 0.5f,
+                version: AutoMappingVersion.V1);
+
+            // v1のjawOpenは「あ」の0.7倍
+            Assert.That(LastY(target, "jawOpen"), Is.EqualTo(-0.35f).Within(1e-5f));
+        }
+
+        [Test]
+        public void Generate_MouthOpenLimit_DoesNotScaleCustomJawOpen()
+        {
+            // カスタムマッピングは利用者が重みを決めた形なので、そのまま使う。mouthCloseもその逆向きになる
+            var target = GenerateV2(
+                new[] { ("あ", -1f), ("口開け", -2f) },
+                new List<CustomBlendShapeMapping> { Custom("jawOpen", "口開け", 1.0f) },
+                mouthOpenLimit: 0.8f);
+
+            Assert.That(LastY(target, "jawOpen"), Is.EqualTo(-2f).Within(1e-5f));
+            Assert.That(LastY(target, "mouthClose"), Is.EqualTo(2f).Within(1e-5f));
+        }
+
+        [Test]
+        public void Generate_MouthOpenLimit_DoesNotScaleExistingJawOpen()
+        {
+            var target = GenerateV2(
+                new[] { ("あ", -1f), ("jawOpen", -3f) },
+                new List<CustomBlendShapeMapping>(),
+                mouthOpenLimit: 0.8f);
+
+            Assert.That(LastY(target, "jawOpen"), Is.EqualTo(-3f).Within(1e-5f));
+            Assert.That(LastY(target, "mouthClose"), Is.EqualTo(3f).Within(1e-5f));
         }
 
         [TestCase(BlendShapeNaming.UnifiedExpressions)]
@@ -558,6 +627,7 @@ namespace ARKitBlendShapeGenerator.Tests
                 var component = ObjectFactory.AddComponent<ARKitBlendShapeGeneratorComponent>(gameObject);
 
                 Assert.That(component.mappingVersion, Is.EqualTo(AutoMappingVersion.V2));
+                Assert.That(component.mouthOpenLimit, Is.EqualTo(0.8f));
             }
             finally
             {

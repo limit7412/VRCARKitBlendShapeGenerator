@@ -81,6 +81,7 @@ namespace ARKitBlendShapeGenerator.Presentation
             "prop.blend_width",
             "prop.overwrite_existing",
             "prop.mapping_version",
+            "prop.mouth_open_limit",
             "prop.output_naming",
             "prop.generate_ue_only",
             "prop.write_face_tracking_set",
@@ -256,6 +257,7 @@ namespace ARKitBlendShapeGenerator.Presentation
 
             DrawSectionHeader(S("inspector.section.auto_mapping"));
             DrawMappingVersion();
+            EditorGUILayout.PropertyField(serializedObject.FindProperty("mouthOpenLimit"), G("prop.mouth_open_limit"));
 
             DrawSectionHeader(S("inspector.section.output_naming"));
             DrawOutputNaming();

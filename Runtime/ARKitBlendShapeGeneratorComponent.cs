@@ -43,6 +43,10 @@ namespace ARKitBlendShapeGenerator
         [Tooltip("Version of the auto mapping table. v1 is the original table. v2 assigns a single movement to each ARKit blend shape so that eyes do not over-close and the mouth does not over-open when several tracker values come in at once")]
         public AutoMappingVersion mappingVersion = AutoMappingVersion.V1;
 
+        [Tooltip("Upper limit of the mouth opening. The jawOpen blend shape made by auto mapping is generated at this ratio of the source shape (0.8 = 80%), so the mouth does not open too far when the tracker value reaches its maximum. Custom mappings and existing blend shapes are not affected")]
+        [Range(0.1f, 1.0f)]
+        public float mouthOpenLimit = 1.0f;
+
         [Header("Output Naming")]
         [Tooltip("Naming of the generated blend shapes. ARKit is the current standard for Jerry's Templates. Unified Expressions and Both are for VRChat's native face tracking (High Fidelity Face Tracking)")]
         public BlendShapeNaming outputNaming = BlendShapeNaming.ARKit;
@@ -83,6 +87,9 @@ namespace ARKitBlendShapeGenerator
         [Tooltip("Output debug logs")]
         public bool debugMode = false;
 
+        /// <summary>新しく追加したコンポーネントの口の開きの上限</summary>
+        public const float DefaultMouthOpenLimit = 0.8f;
+
 #if UNITY_EDITOR
         /// <summary>
         /// Editorアセンブリ側から差し込まれるOnValidateフック
@@ -100,6 +107,11 @@ namespace ARKitBlendShapeGenerator
             // フィールドの初期値をv1にしてあるのは、このフィールドを持たない既存のプレハブや
             // シーンを読み込んだときに、これまでと同じ生成結果を保つため
             mappingVersion = AutoMappingVersion.V2;
+
+            // 新しく追加したコンポーネントは、口の開きの上限を80%で始める。
+            // フィールドの初期値を100%にしてあるのは、mappingVersionと同じく、このフィールドを持たない
+            // 既存のプレハブやシーンを読み込んだときに、これまでと同じ生成結果を保つため
+            mouthOpenLimit = DefaultMouthOpenLimit;
 
             // デフォルトのカスタムマッピングを追加（視線系）
             InitializeDefaultCustomMappings();
