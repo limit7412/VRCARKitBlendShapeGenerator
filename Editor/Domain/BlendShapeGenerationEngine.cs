@@ -683,7 +683,7 @@ namespace ARKitBlendShapeGenerator.Domain
             var proceduralTargets = ResolveProceduralTargets(options, caseVariantKeys, logger);
             if (proceduralTargets.Count > 0)
             {
-                CollectProceduralMouthShapes(
+                CollectProceduralShapes(
                     sourceMesh,
                     targetMesh,
                     options,
@@ -694,7 +694,33 @@ namespace ARKitBlendShapeGenerator.Domain
                     targetExistingNames,
                     adjacentDuplicateName,
                     cancellation,
-                    ResolveMouthRegion,
+                    () => ProceduralSource.FromMouthRegion(ResolveMouthRegion(), options),
+                    "mouth region not found",
+                    plannedTasks,
+                    replacements,
+                    appended,
+                    logger);
+            }
+
+            // 舌は口領域からは特定できないので、舌を出すシェイプキーの変形から検出して別に集める
+            var proceduralTongueTargets = ResolveProceduralTongueTargets(options, caseVariantKeys, logger);
+            if (proceduralTongueTargets.Count > 0)
+            {
+                CollectProceduralShapes(
+                    sourceMesh,
+                    targetMesh,
+                    options,
+                    proceduralTongueTargets,
+                    customMappedNames,
+                    plannedArkitNames,
+                    plannedOutputNames,
+                    targetExistingNames,
+                    adjacentDuplicateName,
+                    cancellation,
+                    () => ProceduralSource.FromTongue(
+                        ResolveTongueContext(sourceMesh, plannedByOutputName, existingShapes, options),
+                        options),
+                    "tongue out shape not found",
                     plannedTasks,
                     replacements,
                     appended,
@@ -1025,7 +1051,7 @@ namespace ARKitBlendShapeGenerator.Domain
         /// メッシュへ書き込む前に呼ぶため、既存シェイプ名の判定には書き込み前の状態を使う
         /// （書き込みで増える名前は、いずれもここで既に除外済みの「生成済み」の名前になる）。
         /// </summary>
-        private static void CollectProceduralMouthShapes(
+        private static void CollectProceduralShapes(
             IMeshRepository sourceMesh,
             IMeshRepository targetMesh,
             BlendShapeGenerationOptions options,
@@ -1036,7 +1062,8 @@ namespace ARKitBlendShapeGenerator.Domain
             HashSet<string> targetExistingNames,
             string adjacentDuplicateName,
             MouthCancellationDelta cancellation,
-            Func<ProceduralMouthShapeGenerator.MouthRegionContext> resolveMouthRegion,
+            Func<ProceduralSource> resolveSource,
+            string sourceNotFoundReason,
             List<BlendShapeBuildTask> plannedTasks,
             Dictionary<string, BlendShapeBuildTask> replacements,
             List<BlendShapeBuildTask> appended,
@@ -1097,10 +1124,10 @@ namespace ARKitBlendShapeGenerator.Domain
                 return;
             }
 
-            var context = resolveMouthRegion();
+            var context = resolveSource();
             if (context == null)
             {
-                Log(logger, options, "Skip procedural (mouth region not found)");
+                Log(logger, options, $"Skip procedural ({sourceNotFoundReason})");
                 return;
             }
 
@@ -1149,7 +1176,7 @@ namespace ARKitBlendShapeGenerator.Domain
         /// 通らない経路のため、ここで先に組み立てを試すコストは許容する
         /// </summary>
         private static bool TryDropUnbuildableProceduralReplacements(
-            ProceduralMouthShapeGenerator.MouthRegionContext context,
+            ProceduralSource context,
             BlendShapeGenerationOptions options,
             List<(string arkitName, OutputBlendShape output)> outputsToGenerate,
             HashSet<string> namesToReplace)
@@ -1157,7 +1184,7 @@ namespace ARKitBlendShapeGenerator.Domain
             foreach (var (arkitName, output) in outputsToGenerate)
             {
                 if (namesToReplace.Contains(output.Name) &&
-                    ProceduralMouthShapeGenerator.TryBuildDeltaVertices(context, arkitName, options, out _))
+                    context.TryBuildDeltaVertices(arkitName, out _))
                 {
                     return false;
                 }
@@ -1322,6 +1349,206 @@ namespace ARKitBlendShapeGenerator.Domain
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// 手続き的生成の元になる検出結果。口領域と舌とで検出の方法もデルタの作り方も違うので、
+        /// 書き込み計画へ加える処理からは「名前からデルタを作るもの」として同じに扱う
+        /// </summary>
+        private sealed class ProceduralSource
+        {
+            public delegate bool DeltaBuilder(string name, out Vector3[] deltaVertices);
+
+            private readonly DeltaBuilder _build;
+
+            /// <summary>上下分割の出力先に使う下唇側の割合。舌のように上下分割の無い領域ではnull</summary>
+            public readonly float[] LowerRatios;
+
+            private ProceduralSource(DeltaBuilder build, float[] lowerRatios)
+            {
+                _build = build;
+                LowerRatios = lowerRatios;
+            }
+
+            public bool TryBuildDeltaVertices(string name, out Vector3[] deltaVertices)
+            {
+                return _build(name, out deltaVertices);
+            }
+
+            public static ProceduralSource FromMouthRegion(
+                ProceduralMouthShapeGenerator.MouthRegionContext context,
+                BlendShapeGenerationOptions options)
+            {
+                if (context == null)
+                {
+                    return null;
+                }
+
+                return new ProceduralSource(
+                    (string name, out Vector3[] deltaVertices) =>
+                        ProceduralMouthShapeGenerator.TryBuildDeltaVertices(context, name, options, out deltaVertices),
+                    context.LowerRatios);
+            }
+
+            public static ProceduralSource FromTongue(
+                ProceduralTongueShapeGenerator.TongueContext context,
+                BlendShapeGenerationOptions options)
+            {
+                if (context == null)
+                {
+                    return null;
+                }
+
+                return new ProceduralSource(
+                    (string name, out Vector3[] deltaVertices) =>
+                        ProceduralTongueShapeGenerator.TryBuildDeltaVertices(context, name, options, out deltaVertices),
+                    null);
+            }
+        }
+
+        /// <summary>
+        /// 舌の手続き的生成の対象にする正準名。舌のキーはすべてUE専用キーなので、UE専用キーの設定に従う
+        /// </summary>
+        private static List<string> ResolveProceduralTongueTargets(
+            BlendShapeGenerationOptions options,
+            HashSet<string> caseVariantKeys,
+            IGenerationLogger logger)
+        {
+            var targets = new List<string>();
+            if (!options.GeneratesUnifiedExpressionsOnlyShapes || !options.EnableProceduralUnifiedExpressionsOnlyShapes)
+            {
+                return targets;
+            }
+
+            foreach (var keyName in ProceduralTongueShapeGenerator.TargetShapeNames)
+            {
+                if (caseVariantKeys.Contains(keyName))
+                {
+                    Log(logger, options, $"Skip procedural (exists with different case): {keyName}");
+                    continue;
+                }
+
+                targets.Add(keyName);
+            }
+
+            return targets;
+        }
+
+        /// <summary>
+        /// 舌を出す変形から舌を検出する。舌を出すシェイプキーが無いメッシュではnull。
+        ///
+        /// 変形は、このビルドでTongueOutへ実際に書き込む計画の形を優先して使う。生成した舌のキーはTongueOutへ
+        /// 足して使うので、同じ形を基準にしないと舌を出したときの向きがずれる。
+        /// 収集した計画ではなく書き込む計画を見るのは、既存のTongueOutを上書きせずに残す場合、
+        /// 見送られた計画の形ではなく残る側の形に合わせるため。書き込む計画が無ければ、既存のシェイプキーを使う
+        /// </summary>
+        private static ProceduralTongueShapeGenerator.TongueContext ResolveTongueContext(
+            IMeshRepository sourceMesh,
+            Dictionary<string, PlannedBlendShape> plannedByOutputName,
+            Dictionary<string, int> existingShapes,
+            BlendShapeGenerationOptions options)
+        {
+            var deltas = ResolveTongueOutDeltas(sourceMesh, plannedByOutputName, existingShapes, options);
+            if (deltas == null)
+            {
+                return null;
+            }
+
+            return ProceduralTongueShapeGenerator.TryCreateContext(sourceMesh.GetVertices(), deltas, out var context)
+                ? context
+                : null;
+        }
+
+        private static Vector3[] ResolveTongueOutDeltas(
+            IMeshRepository sourceMesh,
+            Dictionary<string, PlannedBlendShape> plannedByOutputName,
+            Dictionary<string, int> existingShapes,
+            BlendShapeGenerationOptions options)
+        {
+            // 舌のキーはUE名で出すときだけ生成するので、相手になるのはUE名のTongueOut
+            if (plannedByOutputName.TryGetValue(TongueOutUnifiedName, out var planned) &&
+                planned.Sources != null &&
+                HasBuildableSource(sourceMesh, planned.Sources))
+            {
+                // 舌の検出に要るのは動く範囲と形なので、ソースの左右の指定は反映し、生成強度は反映しない。
+                // 左右の指定を落とすと、TongueOutでは動かない側の頂点まで舌に含めてしまう
+                var vertices = sourceMesh.GetVertices();
+                float blendWidth = Mathf.Max(0.0001f, options.BlendWidth);
+                var sum = new Vector3[sourceMesh.VertexCount];
+                var buffer = new Vector3[sourceMesh.VertexCount];
+                foreach (var source in planned.Sources)
+                {
+                    if (!TryReadLastFrame(sourceMesh, source.index, buffer))
+                    {
+                        continue;
+                    }
+
+                    bool splitSide = options.EnableLeftRightSplit && source.side != BlendShapeSide.Both;
+                    for (int i = 0; i < sum.Length; i++)
+                    {
+                        float weight = source.weight;
+                        if (splitSide)
+                        {
+                            weight *= CalculateSideMultiplier(vertices[i].x, source.side, blendWidth);
+                        }
+
+                        sum[i] += buffer[i] * weight;
+                    }
+                }
+
+                return sum;
+            }
+
+            int existingIndex = FindExistingTongueOutIndex(existingShapes);
+            if (existingIndex < 0)
+            {
+                return null;
+            }
+
+            var deltas = new Vector3[sourceMesh.VertexCount];
+            return TryReadLastFrame(sourceMesh, existingIndex, deltas) ? deltas : null;
+        }
+
+        private const string TongueOutArkitName = "tongueOut";
+        private const string TongueOutUnifiedName = "TongueOut";
+
+        /// <summary>
+        /// 既存の舌を出すシェイプキー。綴りの一致を優先し、無ければ大文字小文字を無視して探す
+        /// </summary>
+        private static int FindExistingTongueOutIndex(Dictionary<string, int> existingShapes)
+        {
+            if (existingShapes.TryGetValue(TongueOutUnifiedName, out int index) ||
+                existingShapes.TryGetValue(TongueOutArkitName, out index))
+            {
+                return index;
+            }
+
+            foreach (var pair in existingShapes)
+            {
+                if (string.Equals(pair.Key, TongueOutArkitName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return pair.Value;
+                }
+            }
+
+            return -1;
+        }
+
+        private static bool TryReadLastFrame(IMeshRepository sourceMesh, int shapeIndex, Vector3[] deltaVertices)
+        {
+            if (shapeIndex < 0 || shapeIndex >= sourceMesh.BlendShapeCount)
+            {
+                return false;
+            }
+
+            int frameCount = sourceMesh.GetBlendShapeFrameCount(shapeIndex);
+            if (frameCount == 0)
+            {
+                return false;
+            }
+
+            sourceMesh.GetBlendShapeFrameVertices(shapeIndex, frameCount - 1, deltaVertices, null, null);
+            return true;
         }
 
         /// <summary>
@@ -1714,10 +1941,10 @@ namespace ARKitBlendShapeGenerator.Domain
         }
 
         /// <summary>
-        /// 手続き的生成のデルタを組み立てる。口領域から生成できなかった場合はnull
+        /// 手続き的生成のデルタを組み立てる。検出した領域から生成できなかった場合はnull
         /// </summary>
         private static BlendShapeData BuildProceduralBlendShape(
-            ProceduralMouthShapeGenerator.MouthRegionContext context,
+            ProceduralSource context,
             string arkitName,
             string outputName,
             OutputMask mask,
@@ -1725,7 +1952,7 @@ namespace ARKitBlendShapeGenerator.Domain
             MouthCancellationDelta cancellation,
             IGenerationLogger logger)
         {
-            if (!ProceduralMouthShapeGenerator.TryBuildDeltaVertices(context, arkitName, options, out var deltaVertices))
+            if (!context.TryBuildDeltaVertices(arkitName, out var deltaVertices))
             {
                 return null;
             }

@@ -113,7 +113,7 @@ msgid "prop.generate_ue_only.tooltip"
 msgstr "Additionally generate blend shapes for the Unified Expressions keys that have no ARKit counterpart (pupil, cheek suck, tongue and so on, 34 keys). Only takes effect while Naming is Unified Expressions or Both. Custom mappings that target these names are generated regardless of this setting."
 
 msgid "inspector.generate_ue_only.note"
-msgstr "When the mesh has pupil shrink/enlarge shape keys (瞳小, 瞳大 and so on), EyeConstrict and EyeDilation are generated, split into left and right.\nWhen Procedural Mouth Generation is on, JawBackward, LipSuckCorner, MouthUpperDeepen and MouthTightener are generated as well.\nA key that already has a blend shape on the mesh differing only in letter case is assigned to the Blendshapes Set as is, and is not generated again.\nThe remaining keys (nose, cheek, tongue, throat and so on) are not generated automatically. Target them from a custom mapping."
+msgstr "When the mesh has pupil shrink/enlarge shape keys (瞳小, 瞳大 and so on), EyeConstrict and EyeDilation are generated, split into left and right.\nWhen Procedural Mouth Generation is on, JawBackward, LipSuckCorner, MouthUpperDeepen and MouthTightener are generated as well.\nWhen the mesh also has a tongue-out shape key (the source of tongueOut, or an existing tongueOut / TongueOut), the 11 tongue direction and shape keys (TongueUp, TongueRoll and so on) are generated under the same setting.\nA key that already has a blend shape on the mesh differing only in letter case is assigned to the Blendshapes Set as is, and is not generated again.\nThe remaining keys (nose, cheek, throat and so on) are not generated automatically. Target them from a custom mapping."
 
 msgid "enum.naming.arkit"
 msgstr "ARKit"
@@ -464,6 +464,9 @@ msgstr "Unified Expressions Only (generated only while Also Generate UE-Only Ble
 
 msgid "auto_mappings.row.procedural_fallback"
 msgstr " (procedural generation when missing; requires the option to be enabled and a recognized mouth shape key to detect the mouth region)"
+
+msgid "auto_mappings.row.procedural_tongue"
+msgstr " (procedural generation when missing; requires the option to be enabled and a tongue-out shape key to detect the tongue)"
 
 # Debug
 msgid "debug.show_all_meshes"

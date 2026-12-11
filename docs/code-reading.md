@@ -88,8 +88,9 @@ Modular Avatarより前に置くのは、Jerry's Templates（MAプレハブ）�
 5. 書き込み計画を立てる（上書き対象は元の位置への置き換え、それ以外は末尾への追加）。
    計画はARKit名のままで、ここで `OutputBlendShapeNameTable` により出力名へ展開する。
    左右や上下に分かれる出力先は `OutputMask` で頂点ごとの係数にし、組み立て終えたデルタに掛ける
-6. 手続き的な口の生成を計画へ加える（`CollectProceduralMouthShapes`）。
-   シェイプキーから生成できなかったものへのフォールバックで、変形の実体は `ProceduralMouthShapeGenerator` にある。
+6. 手続き的な生成を計画へ加える（`CollectProceduralShapes`）。
+   シェイプキーから生成できなかったものへのフォールバックで、口領域から作る形と、舌を出すシェイプキーから舌を検出して作る形を順に加える。
+   変形の実体は、口が `ProceduralMouthShapeGenerator`、舌が `ProceduralTongueShapeGenerator` にある。
    ただしソースを持つ有効なカスタムマッピングのARKit名は、その生成が失敗していてもユーザー設定を尊重して対象外になる
 7. まとめて書き込む（`WriteBlendShapes`）
 

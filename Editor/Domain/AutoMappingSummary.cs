@@ -36,14 +36,22 @@ namespace ARKitBlendShapeGenerator.Domain
         /// <summary>シェイプキーから生成できなかった場合に手続き的生成で補えるか</summary>
         public bool HasProceduralFallback { get; }
 
+        /// <summary>
+        /// 手続き的生成が、口領域ではなく舌を出すシェイプキーから舌を検出して行われるか。
+        /// 生成に要るシェイプキーが違うので、一覧の注記を分ける
+        /// </summary>
+        public bool ProceduralUsesTongueOut { get; }
+
         public AutoMappingEntry(
             string arkitName,
             IReadOnlyList<AutoMappingCandidate> candidates,
-            bool hasProceduralFallback)
+            bool hasProceduralFallback,
+            bool proceduralUsesTongueOut = false)
         {
             ArkitName = arkitName;
             Candidates = candidates;
             HasProceduralFallback = hasProceduralFallback;
+            ProceduralUsesTongueOut = proceduralUsesTongueOut;
         }
     }
 
@@ -98,12 +106,13 @@ namespace ARKitBlendShapeGenerator.Domain
             var proceduralTargets = new List<string>(ProceduralMouthShapeGenerator.TargetShapeNames);
             proceduralTargets.AddRange(ProceduralMouthShapeGenerator.UnifiedExpressionsOnlyTargetShapeNames);
 
-            return Build(mappings, proceduralTargets);
+            return Build(mappings, proceduralTargets, ProceduralTongueShapeGenerator.TargetShapeNames);
         }
 
         internal static IReadOnlyList<AutoMappingCategory> Build(
             IReadOnlyList<ARKitMapping> mappings,
-            IReadOnlyList<string> proceduralTargets)
+            IReadOnlyList<string> proceduralTargets,
+            IReadOnlyList<string> proceduralTongueTargets = null)
         {
             var candidatesByName = new Dictionary<string, List<AutoMappingCandidate>>();
             if (mappings != null)
@@ -137,25 +146,39 @@ namespace ARKitBlendShapeGenerator.Domain
                 }
             }
 
+            var proceduralTongueNames = new HashSet<string>();
+            if (proceduralTongueTargets != null)
+            {
+                foreach (var name in proceduralTongueTargets)
+                {
+                    if (!string.IsNullOrEmpty(name))
+                    {
+                        proceduralTongueNames.Add(name);
+                    }
+                }
+            }
+
             var result = new List<AutoMappingCategory>();
             foreach (var (key, arkitNames) in Categories)
             {
                 var entries = new List<AutoMappingEntry>();
                 foreach (var arkitName in arkitNames)
                 {
-                    bool hasProcedural = proceduralNames.Contains(arkitName);
+                    bool usesTongueOut = proceduralTongueNames.Contains(arkitName);
+                    bool hasProcedural = usesTongueOut || proceduralNames.Contains(arkitName);
                     if (!candidatesByName.TryGetValue(arkitName, out var candidates))
                     {
                         // 手続き的生成でのみ生成される名前も一覧に残す
                         if (hasProcedural)
                         {
-                            entries.Add(new AutoMappingEntry(arkitName, Array.Empty<AutoMappingCandidate>(), true));
+                            entries.Add(new AutoMappingEntry(
+                                arkitName, Array.Empty<AutoMappingCandidate>(), true, usesTongueOut));
                         }
 
                         continue;
                     }
 
-                    entries.Add(new AutoMappingEntry(arkitName, candidates, hasProcedural));
+                    entries.Add(new AutoMappingEntry(arkitName, candidates, hasProcedural, usesTongueOut));
                 }
 
                 if (entries.Count > 0)

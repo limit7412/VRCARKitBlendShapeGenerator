@@ -1928,7 +1928,9 @@ namespace ARKitBlendShapeGenerator.Presentation
                 return description;
             }
 
-            return description + S("auto_mappings.row.procedural_fallback");
+            return description + S(entry.ProceduralUsesTongueOut
+                ? "auto_mappings.row.procedural_tongue"
+                : "auto_mappings.row.procedural_fallback");
         }
 
         private static string SideLabel(BlendShapeSide side)
