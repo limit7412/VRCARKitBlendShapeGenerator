@@ -293,11 +293,14 @@ namespace ARKitBlendShapeGenerator.UseCase
                     new Dictionary<string, int>());
             }
 
+            var sourceRepository = new UnityMeshRepository(sourceMesh);
+            var version = options != null ? options.MappingVersion : AutoMappingVersion.V1;
             return BlendShapeGenerationEngine.Generate(
-                new UnityMeshRepository(sourceMesh),
+                sourceRepository,
                 new UnityMeshRepository(targetMesh),
                 customMappings,
-                UnifiedExpressionsOnlyTable.GetAutoMappings(
+                AutoMappingTables.WithUnifiedExpressionsOnly(
+                    AutoMappingTables.ForGeneration(version, sourceRepository),
                     options != null ? options.OutputNaming : BlendShapeNaming.ARKit,
                     options != null && options.GenerateUnifiedExpressionsOnlyShapes),
                 options,

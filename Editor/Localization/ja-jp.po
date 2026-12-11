@@ -68,6 +68,28 @@ msgstr "既存を上書き"
 msgid "prop.overwrite_existing.tooltip"
 msgstr "既存のARKit BlendShapeを上書きする"
 
+# 自動マッピングの版
+msgid "inspector.section.auto_mapping"
+msgstr "自動マッピング"
+
+msgid "prop.mapping_version"
+msgstr "生成マッピング"
+
+msgid "prop.mapping_version.tooltip"
+msgstr "自動マッピングに使う対応表の版。v1はこれまでの対応表です。v2は1つのARKit名に1つの動きだけを割り当てるので、複数の値が同時に入っても目が閉じすぎたり口が開きすぎたりしません。"
+
+msgid "enum.mapping_version.v1"
+msgstr "v1（従来）"
+
+msgid "enum.mapping_version.v2"
+msgstr "v2（推奨）"
+
+msgid "inspector.mapping_version.v2_available"
+msgstr "新しい対応表 v2 が使えます。笑顔で目が閉じる、口が開きすぎるといった動きを抑えます。切り替えると生成結果が変わるので、プレビューで確認してください。"
+
+msgid "auto_mappings.description.v2"
+msgstr "v2では、シェイプキー名の大文字小文字と区切り文字（. _ - 空白）の違いを無視して照合します。「_L」「_R」付きの候補は左右別のシェイプキーの対を表し、_Left / _Right や連番付きの名前も同じ対として扱います。mouthCloseはjawOpenの逆向きとして生成します。"
+
 # 出力名
 msgid "inspector.section.output_naming"
 msgstr "出力名"

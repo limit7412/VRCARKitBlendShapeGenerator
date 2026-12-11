@@ -51,7 +51,7 @@ graph TD
 
 矢印は参照の向き（参照する側 → される側）を表す。
 図には生成処理の主要な依存だけを載せており、外側のレイヤが図で下にあるレイヤを直接参照する箇所もある。
-たとえばHandlerのプレビューはDomainの `CustomMappingValidation` や `PreviewSettingsSnapshot` とInfraの共有状態を、Presentationは自動マッピング一覧のためにDomainの `ARKitMappingTable` と `AutoMappingSummary` を直接使う。
+たとえばHandlerのプレビューはDomainの `CustomMappingValidation` や `PreviewSettingsSnapshot` とInfraの共有状態を、Presentationは自動マッピング一覧のためにDomainの `AutoMappingTables`（対応表の版ごとの取り出し口）と `AutoMappingSummary` を直接使う。
 向きが内側（図の下方向）へ揃っていることが約束事で、DomainやRuntimeが外側のレイヤを参照することはない。
 `Editor/Localization/` は、HandlerやUseCase、Domain、Presentationといった複数のレイヤから文言参照のために使われるため、図からは省いた。
 

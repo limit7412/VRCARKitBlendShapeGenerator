@@ -31,6 +31,74 @@ Weightはソースごとの変形に掛ける係数のため、0を指定して�
 インスペクタの「自動マッピング一覧（参照用）」に、ARKit名ごとの対応シェイプキー名が表示される。
 この一覧はマッピング定義から生成しているため、定義を変更すれば表示も追随する。
 
+## 自動マッピングの版（v1 と v2）
+
+対応表は `Mapping Version`（インスペクタの「生成マッピング」）で切り替える。
+フィールドの初期値は v1 で、コンポーネントを追加したとき（`Reset`）だけ v2 を入れる。
+こうしておくと、このフィールドを持たない既存のプレハブやシーンは v1 として読み込まれ、更新しても生成結果が変わらない。
+
+### v1 で起きていたこと
+
+v1 は1つのシェイプキーを複数のARKit名に使う。
+「笑い」は `eyeSquint` と `cheekSquint` の両方に、「い」は `mouthUpperUp` と `mouthStretch` の両方に、「あ」は `jawOpen` と `mouthLowerDown` の両方に入る。
+トラッカーはこれらの値を同時に出すので、変形が足し合わされる。
+7体のアバターで測ると、満面の笑みで目が 0.83〜0.97（1.0 でまばたきと同じ）まで閉じ、口まわりのキーをすべて最大にすると口の開きが「あ」の 1.9〜2.8 倍になった。
+`browInnerUp` には「困る」を使うが、「困る」は眉の外側を下げるアバターが多く、笑顔に重なると八の字に傾く。
+`mouthClose` は「ん」から作るため、`jawOpen` と同時に入っても口が閉じない。
+
+### v2 の対応
+
+v2 は1つのARKit名に1つの動きだけを割り当てる。定義は `Editor/Domain/ARKitMappingTableV2.cs` にある。
+
+| ARKit名 | 元にするシェイプキー | 重み |
+|---|---|---|
+| eyeBlinkLeft / Right | vrc.blink、まばたき、blink | 1.0 |
+| eyeSquintLeft / Right | lower_eyelid_up、eye_under_up、underlid_up、eye_cheek_up（無ければ「笑い」を 0.3） | 1.0 |
+| eyeWideLeft / Right | びっくり、見開き、驚き | 1.0 |
+| browDownLeft / Right | 怒り、真面目 | 1.0 |
+| browInnerUp | にこり、eyebrow_smile、eyebrow_happy、brow_happy、brow_joy、eyebrow_joy | 0.7 |
+| browOuterUpLeft / Right | 上、eyebrow_up、brow_up | 1.0 |
+| jawOpen | vrc.v_aa、あ | 1.0 |
+| mouthClose | 実際に使われる jawOpen の逆向き（カスタムマッピングや既存の jawOpen にも従う） | -1.0 |
+| mouthFunnel | vrc.v_ou、う | 0.6 |
+| mouthPucker | mouth_narrow | 1.0 |
+| mouthSmileLeft / Right | 口角上げ、mouth_corner_up、mouth_smile | 1.0 |
+| mouthFrownLeft / Right | 口角下げ、mouth_corner_down | 1.0 |
+| mouthStretchLeft / Right | 口角広げ、口横広げ、mouth_wide | 1.0 |
+| mouthUpperUpLeft / Right | vrc.v_ih、い | 0.75 |
+| mouthLowerDownLeft / Right | vrc.v_aa、あ | 0.45 |
+| cheekSquintLeft / Right | face_cheek_up、cheek_up | 1.0 |
+| cheekPuff | cheek_puku、face_cheek_puku、cheek_inflate、face_cheek_inflate、option_pout | 1.0 |
+| tongueOut | mouth_tongue、tongue_front、tongue_out、ぺろっ | 1.0 |
+
+このほか、視線と、ARKit名に近い名前のシェイプキー（`Smile_L`、`BrowInnerUp`、`JawForward`、`MouthPress` など）は v1 の定義をそのまま引き継ぎ、v2 の規則より先に試す。
+
+v1 にあって v2 に無いものは次のとおり。該当するシェイプキーを持たないアバターでは生成されなくなる。
+
+- `noseSneerLeft / Right`（v1 は「怒り」から生成）
+- `mouthShrugUpper / Lower`（v1 は「え」「お」から生成。v2 では口の手続き的生成をONにすると生成される）
+- `mouthSmile` の「にやり」「∧」「にっこり」、`mouthFrown` の「への字」「悲しみ」、`cheekPuff` の「ぷく」「膨らみ」、`tongueOut` の「べー」「舌」
+
+唇の上下（`mouthUpperUp`、`mouthLowerDown`）だけは母音を弱めて残している。
+母音を外して手続き的生成に任せる案と、母音から「あ」の成分を引いた残りを使う案も撮り比べたが、どちらも動きが小さく、発話で口が開かなかった。
+残したぶん、口まわりのキーをすべて最大にしたときの開きは「あ」の 2.0〜2.4 倍になる。
+すべてのキーが同時に最大になる入力はまず無いので、すべて半分の入力で 1.02〜1.18 倍に収まることを基準にした。
+
+`mouthPucker` は v2 では `mouth_narrow` から生成する。
+後述の「自動生成しない理由」は「う」から作る場合の話で、口をすぼめる専用のシェイプキーには当てはまらない。
+
+### v2 の照合
+
+v1 は名前の完全一致で探すが、v2 は次のように探す。
+対象は対応表の候補名だけで、カスタムマッピングの照合は v2 でも完全一致のまま変わらない。
+
+- 大文字小文字と、区切りに使われる `.` `_` `-` 空白を無視する。
+- 末尾の `1` を除いた名前でも探す（`mouth_tongue1` を `mouth_tongue` として拾う）。
+- 左右のあるARKit名は、まず左右別のシェイプキーの対を探す。接尾辞は `L` / `R` と `Left` / `Right` に対応し、連番の前後どちらに付いていてもよい（`mouth_smile_L`、`mouth_smile1_L`、`mouth_smile_L1`）。
+- 対が見つかったら、シェイプキーが動かす頂点の重心を比べる。名前と実際の側が逆なら入れ替える。
+- 対が無ければ、両側用のシェイプキーを頂点のX座標で左右に分ける。
+- `browOuterUp` だけは順序が逆で、両側用の「上」を先に使う。左右別の眉上げが「上」の 1.3〜2 倍の大きさで作られているアバターがあり、対を優先すると眉が上がりすぎるため。
+
 ## Unified Expressions名への対応表
 
 `Output Naming` をUnified Expressionsか両方にすると、ARKit名で計画した生成物を次の対応で出力する。

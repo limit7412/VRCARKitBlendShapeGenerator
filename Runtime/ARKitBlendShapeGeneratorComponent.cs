@@ -39,6 +39,10 @@ namespace ARKitBlendShapeGenerator
         [Tooltip("Overwrite existing ARKit blend shapes")]
         public bool overwriteExisting = false;
 
+        [Header("Auto Mapping")]
+        [Tooltip("Version of the auto mapping table. v1 is the original table. v2 assigns a single movement to each ARKit blend shape so that eyes do not over-close and the mouth does not over-open when several tracker values come in at once")]
+        public AutoMappingVersion mappingVersion = AutoMappingVersion.V1;
+
         [Header("Output Naming")]
         [Tooltip("Naming of the generated blend shapes. ARKit is the current standard for Jerry's Templates. Unified Expressions and Both are for VRChat's native face tracking (High Fidelity Face Tracking)")]
         public BlendShapeNaming outputNaming = BlendShapeNaming.ARKit;
@@ -91,6 +95,11 @@ namespace ARKitBlendShapeGenerator
         {
             // 自動でBodyメッシュを検索
             targetRenderer = TargetRendererResolver.Resolve(this);
+
+            // 新しく追加したコンポーネントはv2で始める。
+            // フィールドの初期値をv1にしてあるのは、このフィールドを持たない既存のプレハブや
+            // シーンを読み込んだときに、これまでと同じ生成結果を保つため
+            mappingVersion = AutoMappingVersion.V2;
 
             // デフォルトのカスタムマッピングを追加（視線系）
             InitializeDefaultCustomMappings();
@@ -200,6 +209,18 @@ namespace ARKitBlendShapeGenerator
         UnifiedExpressions,
         [Tooltip("Both ARKit and Unified Expressions names (the unused set is left for tools such as AAO: Avatar Optimizer to remove)")]
         Both
+    }
+
+    /// <summary>
+    /// 自動マッピングの対応表の版。
+    /// 値はシリアライズされるので、並びを変えたり番号を振り直したりしないこと
+    /// </summary>
+    public enum AutoMappingVersion
+    {
+        [Tooltip("Original mapping table")]
+        V1 = 0,
+        [Tooltip("Mapping table that assigns a single movement to each ARKit blend shape")]
+        V2 = 1
     }
 
     /// <summary>

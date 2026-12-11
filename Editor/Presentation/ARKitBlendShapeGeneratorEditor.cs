@@ -33,8 +33,9 @@ namespace ARKitBlendShapeGenerator.Presentation
         private int _cachedPreviewMeshInstanceId;
         private PreviewShapeCategories _cachedPreviewCategories;
 
-        // 自動マッピング一覧はARKitMappingTableから組み立てる。テーブルは実行中変化しないため使い回す
-        private static IReadOnlyList<AutoMappingCategory> _autoMappingCategories;
+        // 自動マッピング一覧は対応表から組み立てる。表は実行中変化しないため、版ごとに使い回す
+        private static readonly Dictionary<AutoMappingVersion, IReadOnlyList<AutoMappingCategory>> _autoMappingCategories =
+            new Dictionary<AutoMappingVersion, IReadOnlyList<AutoMappingCategory>>();
 
         // 自動マッピング一覧のカテゴリごとの折りたたみ状態（キーはAutoMappingCategory.Key）
         private readonly Dictionary<string, bool> _autoMappingFolds = new Dictionary<string, bool>
@@ -70,6 +71,7 @@ namespace ARKitBlendShapeGenerator.Presentation
             "prop.enable_left_right_split",
             "prop.blend_width",
             "prop.overwrite_existing",
+            "prop.mapping_version",
             "prop.output_naming",
             "prop.generate_ue_only",
             "prop.write_face_tracking_set",
@@ -242,6 +244,9 @@ namespace ARKitBlendShapeGenerator.Presentation
             EditorGUILayout.PropertyField(serializedObject.FindProperty("enableLeftRightSplit"), G("prop.enable_left_right_split"));
             EditorGUILayout.PropertyField(serializedObject.FindProperty("blendWidth"), G("prop.blend_width"));
             EditorGUILayout.PropertyField(serializedObject.FindProperty("overwriteExisting"), G("prop.overwrite_existing"));
+
+            DrawSectionHeader(S("inspector.section.auto_mapping"));
+            DrawMappingVersion();
 
             DrawSectionHeader(S("inspector.section.output_naming"));
             DrawOutputNaming();
@@ -709,6 +714,43 @@ namespace ARKitBlendShapeGenerator.Presentation
         }
 
         /// <summary>
+        /// 自動マッピングの版を描画する。
+        /// 既存のコンポーネントは更新後もv1のままなので、v1のあいだだけv2があることを知らせる
+        /// </summary>
+        private void DrawMappingVersion()
+        {
+            var versionProperty = serializedObject.FindProperty("mappingVersion");
+            var tooltip = S("prop.mapping_version.tooltip");
+            var labels = new[]
+            {
+                new GUIContent(S("enum.mapping_version.v1"), tooltip),
+                new GUIContent(S("enum.mapping_version.v2"), tooltip),
+            };
+
+            int newIndex = EditorGUILayout.Popup(G("prop.mapping_version"), versionProperty.enumValueIndex, labels);
+            if (newIndex != versionProperty.enumValueIndex)
+            {
+                versionProperty.enumValueIndex = newIndex;
+            }
+
+            if (versionProperty.enumValueIndex == (int)AutoMappingVersion.V1)
+            {
+                DrawHelpBox(S("inspector.mapping_version.v2_available"), MessageType.Info);
+            }
+        }
+
+        /// <summary>
+        /// 編集途中の値を見るためserializedObject側から取る
+        /// </summary>
+        private AutoMappingVersion CurrentMappingVersion()
+        {
+            var property = serializedObject.FindProperty("mappingVersion");
+            return property != null && property.enumValueIndex == (int)AutoMappingVersion.V2
+                ? AutoMappingVersion.V2
+                : AutoMappingVersion.V1;
+        }
+
+        /// <summary>
         /// 出力名の種別を描画する。
         /// ARKit以外を選んでいるあいだは、Unified Expressions名の変換元についての説明を出す
         /// </summary>
@@ -775,6 +817,31 @@ namespace ARKitBlendShapeGenerator.Presentation
             float wanted = longest + IndentWidth + 8f;
             float max = EditorGUIUtility.currentViewWidth - MinFieldWidth;
             return Mathf.Max(defaultWidth, Mathf.Min(wanted, max));
+        }
+
+        /// <summary>
+        /// 有効なカスタムマッピングのうち、指定したARKit名のソースがメッシュに1つでもあるか
+        /// </summary>
+        private bool HasCustomSourceInMesh(string arkitName, HashSet<string> sourceShapeNames)
+        {
+            foreach (var mapping in _component.customMappings)
+            {
+                if (mapping == null || !mapping.enabled || mapping.arkitName != arkitName || mapping.sources == null)
+                {
+                    continue;
+                }
+
+                foreach (var source in mapping.sources)
+                {
+                    if (source != null && !string.IsNullOrEmpty(source.blendShapeName) &&
+                        sourceShapeNames.Contains(source.blendShapeName))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         private static void DrawSectionHeader(string text)
@@ -1444,9 +1511,11 @@ namespace ARKitBlendShapeGenerator.Presentation
             // 空名シェイプは名前で指定できずウェイト操作も効かないため、プレビュー対象から除外する
             // （メッシュ上のデータとしてはそのまま保持される）
             var sourceShapeNames = new HashSet<string>();
-            for (int i = 0; i < targetRenderer.sharedMesh.blendShapeCount; i++)
+            var allShapeNames = new string[targetRenderer.sharedMesh.blendShapeCount];
+            for (int i = 0; i < allShapeNames.Length; i++)
             {
                 var shapeName = targetRenderer.sharedMesh.GetBlendShapeName(i);
+                allShapeNames[i] = shapeName;
                 if (!string.IsNullOrEmpty(shapeName))
                 {
                     sourceShapeNames.Add(shapeName);
@@ -1457,7 +1526,8 @@ namespace ARKitBlendShapeGenerator.Presentation
             bool generatesUeOnly = UnifiedExpressionsOnlyTable.IsGenerationEnabled(
                 _component.outputNaming,
                 _component.generateUnifiedExpressionsOnlyShapes);
-            foreach (var mapping in UnifiedExpressionsOnlyTable.GetAutoMappings(
+            foreach (var mapping in AutoMappingTables.WithUnifiedExpressionsOnly(
+                         AutoMappingTables.ForNames(_component.mappingVersion, allShapeNames),
                          _component.outputNaming,
                          _component.generateUnifiedExpressionsOnlyShapes))
             {
@@ -1506,6 +1576,33 @@ namespace ARKitBlendShapeGenerator.Presentation
 
                 autoSet.Add(mapping.arkitName);
                 processedAutoNames.Add(mapping.arkitName);
+            }
+
+            // v2のmouthCloseは実際に使われるjawOpenの逆向きなので、自動マッピングの有無ではなく
+            // jawOpenが作られるか、メッシュに既にあるかで決まる
+            if (_component.mappingVersion == AutoMappingVersion.V2 &&
+                !customMappedNames.Contains(ARKitMappingTableV2.MouthCloseName))
+            {
+                const string jawOpen = ARKitMappingTableV2.MouthCloseSourceName;
+                bool hasJawOpen = customMappedNames.Contains(jawOpen)
+                    ? HasCustomSourceInMesh(jawOpen, sourceShapeNames)
+                    : autoSet.Contains(jawOpen);
+
+                // 生成側は出力名ごとに相手を探すので、UE名を出すときは既存のJawOpenも相手になる。
+                // 既存のjawOpenはUE名へ変換されて書き込まれるので、それも相手になる
+                bool hasExistingJawOpen =
+                    OutputBlendShapeNameTable
+                        .Resolve(jawOpen, _component.outputNaming)
+                        .Any(output => sourceShapeNames.Contains(output.Name)) ||
+                    (_component.outputNaming != BlendShapeNaming.ARKit && sourceShapeNames.Contains(jawOpen));
+                if (hasJawOpen || hasExistingJawOpen)
+                {
+                    autoSet.Add(ARKitMappingTableV2.MouthCloseName);
+                }
+                else
+                {
+                    autoSet.Remove(ARKitMappingTableV2.MouthCloseName);
+                }
             }
 
             if (_component.enableProceduralMouthShapes &&
@@ -1636,13 +1733,20 @@ namespace ARKitBlendShapeGenerator.Presentation
         {
             EditorGUILayout.HelpBox(S("auto_mappings.description"), MessageType.Info);
 
-            // 表示はARKitMappingTableから生成する（手書きすると実装とずれるため）
-            if (_autoMappingCategories == null)
+            // 表示は対応表から生成する（手書きすると実装とずれるため）
+            var version = CurrentMappingVersion();
+            if (version == AutoMappingVersion.V2)
             {
-                _autoMappingCategories = AutoMappingSummary.Build();
+                EditorGUILayout.HelpBox(S("auto_mappings.description.v2"), MessageType.Info);
             }
 
-            foreach (var category in _autoMappingCategories)
+            if (!_autoMappingCategories.TryGetValue(version, out var categories))
+            {
+                categories = AutoMappingSummary.Build(version);
+                _autoMappingCategories[version] = categories;
+            }
+
+            foreach (var category in categories)
             {
                 if (!_autoMappingFolds.TryGetValue(category.Key, out bool expanded))
                 {
