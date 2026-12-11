@@ -40,11 +40,18 @@ namespace ARKitBlendShapeGenerator.Domain
         // 舌の寸法（長さ、幅、中心線）を測る頂点とみなすウェイト閾値
         private const float CoreWeightThreshold = 0.5f;
 
-        // 舌先の移動量（舌の長さに対する比率、ウェイト100適用時）
-        private const float DirectionRatio = 0.35f;
-        private const float BendTipRatio = 0.35f;
-        private const float BendArchRatio = 0.12f;
-        private const float BendPullBackRatio = 0.1f;
+        // 曲げる範囲とみなす、口から出た部分の長さの下限（舌の長さに対する比率）。
+        // 下回るメッシュは舌を出す量が小さいか、元から舌が出ているので、口の位置を静止姿勢から決められない
+        private const float MinBendLengthRatio = 0.25f;
+
+        // 口の位置を決められないときに曲げる範囲（舌の長さに対する比率、舌先側）
+        private const float FallbackBendLengthRatio = 0.5f;
+
+        // 舌先の移動量（曲げる範囲の長さに対する比率、ウェイト100適用時）
+        private const float DirectionRatio = 0.5f;
+        private const float BendTipRatio = 0.5f;
+        private const float BendArchRatio = 0.15f;
+        private const float BendPullBackRatio = 0.15f;
 
         // 舌の縁の移動量（舌の幅に対する比率）
         private const float RollLiftRatio = 0.35f;
@@ -62,7 +69,10 @@ namespace ARKitBlendShapeGenerator.Domain
             /// <summary>舌とみなす度合い（0〜1）。舌以外の頂点は0</summary>
             public readonly float[] Weights;
 
-            /// <summary>舌の根元（0）から舌先（1）までの位置</summary>
+            /// <summary>
+            /// 曲げる範囲の付け根（0）から舌先（1）までの位置。
+            /// 曲げる範囲は舌を出したときに口から出る部分で、口の中に残る部分は0になる
+            /// </summary>
             public readonly float[] TipRatios;
 
             /// <summary>舌の中心から左右の縁までの位置（-1〜1、+Xが正）</summary>
@@ -74,13 +84,17 @@ namespace ARKitBlendShapeGenerator.Domain
             public readonly float Length;
             public readonly float Width;
 
+            /// <summary>曲げる範囲（口から出る部分）の長さ</summary>
+            public readonly float BendLength;
+
             public TongueContext(
                 float[] weights,
                 float[] tipRatios,
                 float[] lateralRatios,
                 float[] heights,
                 float length,
-                float width)
+                float width,
+                float bendLength)
             {
                 Weights = weights;
                 TipRatios = tipRatios;
@@ -88,6 +102,7 @@ namespace ARKitBlendShapeGenerator.Domain
                 Heights = heights;
                 Length = length;
                 Width = width;
+                BendLength = bendLength;
             }
         }
 
@@ -141,6 +156,7 @@ namespace ARKitBlendShapeGenerator.Domain
             // 寸法は舌を出した姿勢で測る。口の中に畳まれた姿勢では、根元から舌先への並びが前後に揃わない
             var min = Vector3.positiveInfinity;
             var max = Vector3.negativeInfinity;
+            float restTipZ = float.NegativeInfinity;
             double weightSum = 0d;
             double sumX = 0d;
             double sumY = 0d;
@@ -156,6 +172,7 @@ namespace ARKitBlendShapeGenerator.Domain
                 var extended = vertices[i] + tongueOutDeltas[i];
                 min = Vector3.Min(min, extended);
                 max = Vector3.Max(max, extended);
+                restTipZ = Mathf.Max(restTipZ, vertices[i].z);
                 weightSum += weights[i];
                 sumX += weights[i] * extended.x;
                 sumY += weights[i] * extended.y;
@@ -174,6 +191,16 @@ namespace ARKitBlendShapeGenerator.Domain
             {
                 return false;
             }
+
+            // 曲げるのは口から出た部分だけにする。口の中に残る部分まで動かすと、舌が根元から振れて唇や歯を突き抜ける。
+            // 静止姿勢の舌は口の中に収まっているので、静止姿勢の舌先の前後位置を口の位置とみなす
+            float bendLength = Mathf.Min(max.z - restTipZ, length);
+            if (bendLength < length * MinBendLengthRatio)
+            {
+                bendLength = length * FallbackBendLengthRatio;
+            }
+
+            float bendStartZ = max.z - bendLength;
 
             float centerX = (float)(sumX / weightSum);
             float centerY = (float)(sumY / weightSum);
@@ -210,12 +237,12 @@ namespace ARKitBlendShapeGenerator.Domain
                 }
 
                 var extended = vertices[i] + tongueOutDeltas[i];
-                tipRatios[i] = Mathf.Clamp01((extended.z - min.z) / length);
+                tipRatios[i] = Mathf.Clamp01((extended.z - bendStartZ) / bendLength);
                 lateralRatios[i] = Mathf.Clamp((extended.x - centerX) / halfWidth, -1f, 1f);
                 heights[i] = extended.y - (centerY + (slope * (extended.z - centerZ)));
             }
 
-            context = new TongueContext(weights, tipRatios, lateralRatios, heights, length, width);
+            context = new TongueContext(weights, tipRatios, lateralRatios, heights, length, width, bendLength);
             return true;
         }
 
@@ -278,7 +305,7 @@ namespace ARKitBlendShapeGenerator.Domain
         }
 
         // 左右の向きは口の手続き的生成に合わせる（アバターの左は X < 0 側）。
-        // 根元を動かさず舌先ほど大きく動かすため、移動量には根元からの位置の累乗を掛ける
+        // 曲げる範囲の付け根を動かさず舌先ほど大きく動かすため、移動量には付け根からの位置の累乗を掛ける
         private static Vector3 CalculateDelta(TongueContext context, string keyName, int index)
         {
             float tip = context.TipRatios[index];
@@ -286,19 +313,19 @@ namespace ARKitBlendShapeGenerator.Domain
             float height = context.Heights[index];
             float halfWidth = context.Width * 0.5f;
 
-            // 幅、厚み、ひねりは舌の前半分で一定にし、根元へ向けて弱める
+            // 幅、厚み、ひねりは曲げる範囲の前半分で一定にし、付け根へ向けて弱める
             float front = Mathf.Clamp01(tip * 2f);
 
             switch (keyName)
             {
                 case "TongueUp":
-                    return Vector3.up * (context.Length * DirectionRatio * tip * tip);
+                    return Vector3.up * (context.BendLength * DirectionRatio * tip * tip);
                 case "TongueDown":
-                    return Vector3.down * (context.Length * DirectionRatio * tip * tip);
+                    return Vector3.down * (context.BendLength * DirectionRatio * tip * tip);
                 case "TongueLeft":
-                    return Vector3.left * (context.Length * DirectionRatio * tip * tip);
+                    return Vector3.left * (context.BendLength * DirectionRatio * tip * tip);
                 case "TongueRight":
-                    return Vector3.right * (context.Length * DirectionRatio * tip * tip);
+                    return Vector3.right * (context.BendLength * DirectionRatio * tip * tip);
                 case "TongueRoll":
                     // 左右の縁を持ち上げて中心へ寄せ、舌を筒状に丸める
                     return new Vector3(
@@ -307,10 +334,10 @@ namespace ARKitBlendShapeGenerator.Domain
                         0f);
                 case "TongueBendDown":
                     // 中ほどを持ち上げ、舌先を下へ巻き込む
-                    return BendDelta(context.Length, tip, 1f);
+                    return BendDelta(context.BendLength, tip, 1f);
                 case "TongueCurlUp":
                     // 中ほどを下げ、舌先を上へ巻き上げる
-                    return BendDelta(context.Length, tip, -1f);
+                    return BendDelta(context.BendLength, tip, -1f);
                 case "TongueSquish":
                     return new Vector3(
                         -lateral * halfWidth * WidthChangeRatio * front,

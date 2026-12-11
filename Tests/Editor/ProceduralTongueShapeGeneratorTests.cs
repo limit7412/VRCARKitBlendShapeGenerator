@@ -32,6 +32,9 @@ namespace ARKitBlendShapeGenerator.Tests
         // 舌を出した姿勢では、中ほどの段と舌先の段が TongueOutDistance / 2 だけ余計に離れる
         private const float ExpectedLength = SegmentLength + (TongueOutDistance * 0.5f);
 
+        // 静止姿勢の舌先（Z = SegmentLength * 2）より前へ出た部分を曲げる。このメッシュでは中ほどの段がちょうど境目になる
+        private const float ExpectedBendLength = TongueOutDistance;
+
         private static Vector3[] TongueVertices()
         {
             var vertices = new List<Vector3>();
@@ -139,6 +142,7 @@ namespace ARKitBlendShapeGenerator.Tests
             var context = CreateContext();
 
             Assert.That(context.Length, Is.EqualTo(ExpectedLength).Within(0.00001f));
+            Assert.That(context.BendLength, Is.EqualTo(ExpectedBendLength).Within(0.00001f));
             Assert.That(context.Width, Is.EqualTo(HalfWidth * 2f).Within(0.00001f));
             Assert.That(context.TipRatios[TipLeftUpper], Is.EqualTo(1f).Within(0.0001f));
             Assert.That(context.TipRatios[MiddleLeftUpper], Is.EqualTo(0f).Within(0.0001f));
@@ -146,6 +150,60 @@ namespace ARKitBlendShapeGenerator.Tests
             Assert.That(context.LateralRatios[TipRightUpper], Is.EqualTo(1f).Within(0.0001f));
             Assert.That(context.Heights[TipLeftUpper], Is.EqualTo(HalfThickness).Within(0.00001f));
             Assert.That(context.Heights[TipLeftLower], Is.EqualTo(-HalfThickness).Within(0.00001f));
+        }
+
+        // 前後4段の舌が、根元の段を残してそのまま前へ滑り出る形
+        private static void SlidingTongue(float slide, out Vector3[] vertices, out Vector3[] tongueOut)
+        {
+            var vertexList = new List<Vector3>();
+            var deltaList = new List<Vector3>();
+            for (int segment = 0; segment < 4; segment++)
+            {
+                foreach (float x in new[] { -HalfWidth, HalfWidth })
+                {
+                    vertexList.Add(new Vector3(x, 0f, segment * SegmentLength));
+                    deltaList.Add(segment == 0 ? Vector3.zero : Vector3.forward * slide);
+                }
+            }
+
+            vertices = vertexList.ToArray();
+            tongueOut = deltaList.ToArray();
+        }
+
+        [Test]
+        public void TryBuildDeltaVertices_BendsOnlyThePartOutsideTheMouth()
+        {
+            // 舌を出しても静止姿勢の舌先（Z = 0.03）より前へ出ない段は口の中に残るので、動かさない
+            const float slide = 0.015f;
+            SlidingTongue(slide, out var vertices, out var tongueOut);
+
+            Assert.That(
+                ProceduralTongueShapeGenerator.TryCreateContext(vertices, tongueOut, out var context),
+                Is.True);
+            Assert.That(context.BendLength, Is.EqualTo(slide).Within(0.00001f));
+
+            Assert.That(
+                ProceduralTongueShapeGenerator.TryBuildDeltaVertices(
+                    context, "TongueUp", CreateOptions(), out var deltas),
+                Is.True);
+
+            // 段ごとの出た位置は Z = 0.025、0.035、0.045。口の位置（0.03）より手前の段は動かない
+            Assert.That(deltas[2], Is.EqualTo(Vector3.zero), "口の中に残る段");
+            Assert.That(deltas[6].y, Is.EqualTo(slide * 0.5f).Within(0.00001f), "舌先の段");
+            Assert.That(deltas[4].y, Is.GreaterThan(0f), "口から出た途中の段");
+            Assert.That(deltas[4].y, Is.LessThan(deltas[6].y * 0.2f), "舌先ほど大きく動く");
+        }
+
+        [Test]
+        public void TryCreateContext_UsesTheFrontHalf_WhenTheTongueBarelyLeavesTheMouth()
+        {
+            // 舌を出す量が舌の長さに比べて小さい形では、口の位置を決められないので舌先側の半分を曲げる
+            SlidingTongue(0.001f, out var vertices, out var tongueOut);
+
+            Assert.That(
+                ProceduralTongueShapeGenerator.TryCreateContext(vertices, tongueOut, out var context),
+                Is.True);
+            Assert.That(context.BendLength, Is.EqualTo(context.Length * 0.5f).Within(0.00001f));
         }
 
         [Test]
@@ -198,7 +256,7 @@ namespace ARKitBlendShapeGenerator.Tests
         {
             var deltas = BuildDeltas(keyName);
 
-            float expected = ExpectedLength * 0.35f;
+            float expected = ExpectedBendLength * 0.5f;
             Assert.That(deltas[TipLeftUpper].x, Is.EqualTo(expectedSignX * expected).Within(0.00001f), keyName + " X");
             Assert.That(deltas[TipLeftUpper].y, Is.EqualTo(expectedSignY * expected).Within(0.00001f), keyName + " Y");
             Assert.That(deltas[TipLeftUpper].z, Is.EqualTo(0f).Within(0.00001f), keyName + " Z");
@@ -303,7 +361,7 @@ namespace ARKitBlendShapeGenerator.Tests
             Assert.That(result.GeneratedShapes, Is.SupersetOf(ProceduralTongueShapeGenerator.TargetShapeNames));
             Assert.That(
                 target.FindShape("TongueUp").Frames[0].DeltaVertices[TipLeftUpper].y,
-                Is.EqualTo(ExpectedLength * 0.35f).Within(0.00001f));
+                Is.EqualTo(ExpectedBendLength * 0.5f).Within(0.00001f));
         }
 
         [Test]
@@ -406,7 +464,7 @@ namespace ARKitBlendShapeGenerator.Tests
 
             Assert.That(result.GeneratedShapes, Has.No.Member("TongueOut"));
             var tongueUp = target.FindShape("TongueUp").Frames[0].DeltaVertices;
-            Assert.That(tongueUp[TipLeftUpper].y, Is.EqualTo(ExpectedLength * 0.35f).Within(0.00001f));
+            Assert.That(tongueUp[TipLeftUpper].y, Is.EqualTo(ExpectedBendLength * 0.5f).Within(0.00001f));
             Assert.That(tongueUp[OutsideVertexIndex], Is.EqualTo(Vector3.zero));
         }
 
