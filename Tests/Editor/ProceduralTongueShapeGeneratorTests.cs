@@ -355,6 +355,43 @@ namespace ARKitBlendShapeGenerator.Tests
         }
 
         [Test]
+        public void Generate_ExcludesTheUnmappedSide_WhenTheTongueOutSourceIsOneSided()
+        {
+            var source = TongueMesh("my_tongue");
+            var target = TongueMesh("my_tongue");
+            var customMappings = new List<CustomBlendShapeMapping>
+            {
+                new CustomBlendShapeMapping
+                {
+                    arkitName = "tongueOut",
+                    enabled = true,
+                    sources = new List<BlendShapeSource>
+                    {
+                        new BlendShapeSource
+                        {
+                            blendShapeName = "my_tongue",
+                            weight = 1.0f,
+                            side = BlendShapeSide.LeftOnly,
+                        },
+                    },
+                },
+            };
+
+            // 左右の境界のブレンド帯を、テストメッシュの舌の幅より十分に狭くする
+            var options = CreateOptions();
+            options.BlendWidth = 0.001f;
+
+            var result = BlendShapeGenerationEngine.Generate(source, target, customMappings, null, options, null);
+
+            // TongueOutで動くのは左側（X < 0）の頂点だけになる。テストメッシュの左側は幅を持たない1列なので、
+            // 右側を舌に含めなければ舌の幅を測れず、舌のキーは生成されない
+            Assert.That(result.GeneratedShapes, Contains.Item("TongueOut"));
+            Assert.That(
+                result.GeneratedShapes.Intersect(ProceduralTongueShapeGenerator.TargetShapeNames),
+                Is.Empty);
+        }
+
+        [Test]
         public void Generate_UsesTheExistingTongueOut_WhenTheAutoMappedOneIsNotWritten()
         {
             // 既存のTongueOutを上書きしないときは、見送られる「べー」ではなく残る側の形から舌を検出する。

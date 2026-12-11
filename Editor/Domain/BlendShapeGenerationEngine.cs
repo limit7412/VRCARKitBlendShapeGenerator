@@ -718,7 +718,7 @@ namespace ARKitBlendShapeGenerator.Domain
                     adjacentDuplicateName,
                     cancellation,
                     () => ProceduralSource.FromTongue(
-                        ResolveTongueContext(sourceMesh, plannedByOutputName, existingShapes),
+                        ResolveTongueContext(sourceMesh, plannedByOutputName, existingShapes, options),
                         options),
                     "tongue out shape not found",
                     plannedTasks,
@@ -1445,9 +1445,10 @@ namespace ARKitBlendShapeGenerator.Domain
         private static ProceduralTongueShapeGenerator.TongueContext ResolveTongueContext(
             IMeshRepository sourceMesh,
             Dictionary<string, PlannedBlendShape> plannedByOutputName,
-            Dictionary<string, int> existingShapes)
+            Dictionary<string, int> existingShapes,
+            BlendShapeGenerationOptions options)
         {
-            var deltas = ResolveTongueOutDeltas(sourceMesh, plannedByOutputName, existingShapes);
+            var deltas = ResolveTongueOutDeltas(sourceMesh, plannedByOutputName, existingShapes, options);
             if (deltas == null)
             {
                 return null;
@@ -1461,14 +1462,18 @@ namespace ARKitBlendShapeGenerator.Domain
         private static Vector3[] ResolveTongueOutDeltas(
             IMeshRepository sourceMesh,
             Dictionary<string, PlannedBlendShape> plannedByOutputName,
-            Dictionary<string, int> existingShapes)
+            Dictionary<string, int> existingShapes,
+            BlendShapeGenerationOptions options)
         {
             // 舌のキーはUE名で出すときだけ生成するので、相手になるのはUE名のTongueOut
             if (plannedByOutputName.TryGetValue(TongueOutUnifiedName, out var planned) &&
                 planned.Sources != null &&
                 HasBuildableSource(sourceMesh, planned.Sources))
             {
-                // 舌の検出に要るのは形だけなので、左右の指定と生成強度は反映しない
+                // 舌の検出に要るのは動く範囲と形なので、ソースの左右の指定は反映し、生成強度は反映しない。
+                // 左右の指定を落とすと、TongueOutでは動かない側の頂点まで舌に含めてしまう
+                var vertices = sourceMesh.GetVertices();
+                float blendWidth = Mathf.Max(0.0001f, options.BlendWidth);
                 var sum = new Vector3[sourceMesh.VertexCount];
                 var buffer = new Vector3[sourceMesh.VertexCount];
                 foreach (var source in planned.Sources)
@@ -1478,9 +1483,16 @@ namespace ARKitBlendShapeGenerator.Domain
                         continue;
                     }
 
+                    bool splitSide = options.EnableLeftRightSplit && source.side != BlendShapeSide.Both;
                     for (int i = 0; i < sum.Length; i++)
                     {
-                        sum[i] += buffer[i] * source.weight;
+                        float weight = source.weight;
+                        if (splitSide)
+                        {
+                            weight *= CalculateSideMultiplier(vertices[i].x, source.side, blendWidth);
+                        }
+
+                        sum[i] += buffer[i] * weight;
                     }
                 }
 
