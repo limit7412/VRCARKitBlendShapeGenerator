@@ -87,6 +87,15 @@ namespace ARKitBlendShapeGenerator.Tests
         }
 
         [Test]
+        public void CompareWith_ReturnsStructural_WhenMappingVersionChanged()
+        {
+            var current = CreateSnapshot();
+            current.MappingVersion = AutoMappingVersion.V2;
+
+            Assert.That(current.CompareWith(CreateSnapshot()), Is.EqualTo(PreviewSettingsChange.Structural));
+        }
+
+        [Test]
         public void CompareWith_ReturnsStructural_WhenGenerateUnifiedExpressionsOnlyShapesChanged()
         {
             var current = CreateSnapshot();

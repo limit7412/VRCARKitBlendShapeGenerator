@@ -1,0 +1,339 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using ARKitBlendShapeGenerator.Domain;
+
+namespace ARKitBlendShapeGenerator.Tests
+{
+    /// <summary>
+    /// 自動マッピング v2 の規則と、シェイプキー名への当て方を固定化する
+    /// </summary>
+    public class ARKitMappingTableV2Tests
+    {
+        /// <summary>
+        /// エンジンと同じ規則で、実際に使われる定義だけを残す。
+        /// 同じARKit名のうち、メッシュにあるシェイプキーを指す最初の定義が使われる
+        /// </summary>
+        private static List<ARKitMapping> Effective(List<ARKitMapping> mappings, IEnumerable<string> shapeNames)
+        {
+            var existing = new HashSet<string>(shapeNames.Where(name => !string.IsNullOrEmpty(name)));
+            var seen = new HashSet<string>();
+            var result = new List<ARKitMapping>();
+            foreach (var mapping in mappings)
+            {
+                if (seen.Contains(mapping.arkitName) ||
+                    !mapping.sources.Any(source => source.names.Any(existing.Contains)))
+                {
+                    continue;
+                }
+
+                seen.Add(mapping.arkitName);
+                result.Add(mapping);
+            }
+
+            return result;
+        }
+
+        private static List<ARKitMapping> ResolveNames(params string[] shapeNames)
+        {
+            return Effective(ARKitMappingTableV2.Resolve(shapeNames), shapeNames);
+        }
+
+        private static List<ARKitMapping> ResolveMesh(FakeMeshRepository mesh)
+        {
+            return Effective(ARKitMappingTableV2.Resolve(mesh), mesh.Shapes.Select(shape => shape.Name));
+        }
+
+        private static ARKitMapping Find(List<ARKitMapping> mappings, string arkitName)
+        {
+            return mappings.FirstOrDefault(mapping => mapping.arkitName == arkitName);
+        }
+
+        private static void AssertSource(ARKitMapping mapping, string shapeName, float weight, BlendShapeSide side)
+        {
+            Assert.That(mapping, Is.Not.Null);
+            Assert.That(mapping.sources, Has.Count.EqualTo(1));
+            Assert.That(mapping.sources[0].names, Is.EqualTo(new[] { shapeName }));
+            Assert.That(mapping.sources[0].weight, Is.EqualTo(weight).Within(1e-6f));
+            Assert.That(mapping.side, Is.EqualTo(side));
+        }
+
+        [Test]
+        public void Rules_AllArkitNamesAreKnown()
+        {
+            var known = new HashSet<string>(ARKitBlendShapeNames.GetAll());
+            foreach (var mapping in ARKitMappingTableV2.GetMappingsForDisplay())
+            {
+                Assert.That(known, Does.Contain(mapping.arkitName));
+            }
+        }
+
+        [Test]
+        public void Normalize_IgnoresCaseAndSeparators()
+        {
+            Assert.That(ARKitMappingTableV2.Normalize("Mouth_Corner-Up. L"), Is.EqualTo("mouthcornerupl"));
+            Assert.That(ARKitMappingTableV2.Normalize("まばたき"), Is.EqualTo("まばたき"));
+            Assert.That(ARKitMappingTableV2.Normalize(null), Is.EqualTo(string.Empty));
+        }
+
+        [Test]
+        public void Resolve_SplitsBothSidedShape_WhenNoPairExists()
+        {
+            var mappings = ResolveNames("まばたき");
+
+            AssertSource(Find(mappings, "eyeBlinkLeft"), "まばたき", 1.0f, BlendShapeSide.LeftOnly);
+            AssertSource(Find(mappings, "eyeBlinkRight"), "まばたき", 1.0f, BlendShapeSide.RightOnly);
+        }
+
+        [Test]
+        public void Resolve_PrefersLeftRightPair_AndKeepsOriginalNames()
+        {
+            var mappings = ResolveNames("口角上げ", "Mouth_Smile.L", "Mouth_Smile.R");
+
+            AssertSource(Find(mappings, "mouthSmileLeft"), "Mouth_Smile.L", 1.0f, BlendShapeSide.Both);
+            AssertSource(Find(mappings, "mouthSmileRight"), "Mouth_Smile.R", 1.0f, BlendShapeSide.Both);
+        }
+
+        [TestCase("eye_under_up_Left", "eye_under_up_Right")]
+        [TestCase("eye_under_up1_L", "eye_under_up1_R")]
+        [TestCase("eye_under_up_L1", "eye_under_up_R1")]
+        public void Resolve_FindsPairs_WithSuffixAndNumberVariants(string left, string right)
+        {
+            var mappings = ResolveNames(left, right);
+
+            AssertSource(Find(mappings, "eyeSquintLeft"), left, 1.0f, BlendShapeSide.Both);
+            AssertSource(Find(mappings, "eyeSquintRight"), right, 1.0f, BlendShapeSide.Both);
+        }
+
+        [Test]
+        public void Resolve_SwapsPair_WhenNamesAreOppositeToActualSide()
+        {
+            // メッシュのローカル座標ではXが負の側が左。名前がLのシェイプが正の側を動かしている
+            var mesh = new FakeMeshRepository(new[] { new Vector3(-1f, 0f, 0f), new Vector3(1f, 0f, 0f) });
+            mesh.AddShape("mouth_smile_L", Vector3.zero, Vector3.up);
+            mesh.AddShape("mouth_smile_R", Vector3.up, Vector3.zero);
+
+            var mappings = ResolveMesh(mesh);
+
+            AssertSource(Find(mappings, "mouthSmileLeft"), "mouth_smile_R", 1.0f, BlendShapeSide.Both);
+            AssertSource(Find(mappings, "mouthSmileRight"), "mouth_smile_L", 1.0f, BlendShapeSide.Both);
+        }
+
+        [Test]
+        public void Resolve_KeepsPair_WhenNamesMatchActualSide()
+        {
+            var mesh = new FakeMeshRepository(new[] { new Vector3(-1f, 0f, 0f), new Vector3(1f, 0f, 0f) });
+            mesh.AddShape("mouth_smile_L", Vector3.up, Vector3.zero);
+            mesh.AddShape("mouth_smile_R", Vector3.zero, Vector3.up);
+
+            var mappings = ResolveMesh(mesh);
+
+            AssertSource(Find(mappings, "mouthSmileLeft"), "mouth_smile_L", 1.0f, BlendShapeSide.Both);
+            AssertSource(Find(mappings, "mouthSmileRight"), "mouth_smile_R", 1.0f, BlendShapeSide.Both);
+        }
+
+        [Test]
+        public void Resolve_EyeSquint_UsesSmileOnlyAsWeakFallback()
+        {
+            var withLowerLid = ResolveNames("笑い", "eye_under_up");
+            AssertSource(Find(withLowerLid, "eyeSquintLeft"), "eye_under_up", 1.0f, BlendShapeSide.LeftOnly);
+
+            var smileOnly = ResolveNames("笑い");
+            AssertSource(Find(smileOnly, "eyeSquintLeft"), "笑い", 0.3f, BlendShapeSide.LeftOnly);
+            AssertSource(Find(smileOnly, "eyeSquintRight"), "笑い", 0.3f, BlendShapeSide.RightOnly);
+        }
+
+        [Test]
+        public void Resolve_DoesNotReuseSmileOrVowelsAcrossKeys()
+        {
+            // v1で重なっていた組み合わせ。v2では「笑い」は頬と口角に、母音は口角に使わない
+            var mappings = ResolveNames("笑い", "にやり", "あ", "い", "う", "え", "お", "ん", "困る", "怒り");
+
+            Assert.That(Find(mappings, "cheekSquintLeft"), Is.Null);
+            Assert.That(Find(mappings, "mouthSmileLeft"), Is.Null);
+            Assert.That(Find(mappings, "mouthStretchLeft"), Is.Null);
+            Assert.That(Find(mappings, "mouthShrugUpper"), Is.Null);
+            Assert.That(Find(mappings, "noseSneerLeft"), Is.Null);
+            Assert.That(Find(mappings, "browInnerUp"), Is.Null);
+            AssertSource(Find(mappings, "browDownLeft"), "怒り", 1.0f, BlendShapeSide.LeftOnly);
+        }
+
+        [Test]
+        public void Resolve_Mouth_UsesWeakenedVowelsForLips()
+        {
+            var mappings = ResolveNames("vrc.v_aa", "vrc.v_ih", "vrc.v_ou");
+
+            AssertSource(Find(mappings, "jawOpen"), "vrc.v_aa", 1.0f, BlendShapeSide.Both);
+            AssertSource(Find(mappings, "mouthFunnel"), "vrc.v_ou", 0.6f, BlendShapeSide.Both);
+            AssertSource(Find(mappings, "mouthUpperUpLeft"), "vrc.v_ih", 0.75f, BlendShapeSide.LeftOnly);
+            AssertSource(Find(mappings, "mouthUpperUpRight"), "vrc.v_ih", 0.75f, BlendShapeSide.RightOnly);
+            AssertSource(Find(mappings, "mouthLowerDownLeft"), "vrc.v_aa", 0.45f, BlendShapeSide.LeftOnly);
+            AssertSource(Find(mappings, "mouthLowerDownRight"), "vrc.v_aa", 0.45f, BlendShapeSide.RightOnly);
+        }
+
+        [Test]
+        public void Resolve_MouthClose_IsInverseOfJawOpen()
+        {
+            var mappings = ResolveNames("あ");
+
+            AssertSource(Find(mappings, "mouthClose"), "あ", -1.0f, BlendShapeSide.Both);
+        }
+
+        [Test]
+        public void Resolve_MouthClose_IsNotGenerated_WithoutJawOpenSource()
+        {
+            var mappings = ResolveNames("ん", "vrc.v_nn");
+
+            Assert.That(Find(mappings, "mouthClose"), Is.Null);
+        }
+
+        [Test]
+        public void Resolve_BrowOuterUp_PrefersSplittingBothSidedShapeOverPair()
+        {
+            var mappings = ResolveNames("brow_up.L", "brow_up.R", "上");
+
+            AssertSource(Find(mappings, "browOuterUpLeft"), "上", 1.0f, BlendShapeSide.LeftOnly);
+            AssertSource(Find(mappings, "browOuterUpRight"), "上", 1.0f, BlendShapeSide.RightOnly);
+        }
+
+        [Test]
+        public void Resolve_BrowOuterUp_FallsBackToPair_WhenOnlyPairExists()
+        {
+            var mappings = ResolveNames("eyebrow_up_L", "eyebrow_up_R");
+
+            AssertSource(Find(mappings, "browOuterUpLeft"), "eyebrow_up_L", 1.0f, BlendShapeSide.Both);
+            AssertSource(Find(mappings, "browOuterUpRight"), "eyebrow_up_R", 1.0f, BlendShapeSide.Both);
+        }
+
+        [Test]
+        public void Resolve_BrowInnerUp_UsesSmileBrowNotTroubledBrow()
+        {
+            var mappings = ResolveNames("困る", "上", "eyebrow_smile");
+
+            AssertSource(Find(mappings, "browInnerUp"), "eyebrow_smile", 0.7f, BlendShapeSide.Both);
+        }
+
+        [Test]
+        public void Resolve_FindsNumberedShape_ByNameWithoutTrailingOne()
+        {
+            var mappings = ResolveNames("mouth_tongue1", "mouth_tongue2");
+
+            AssertSource(Find(mappings, "tongueOut"), "mouth_tongue1", 1.0f, BlendShapeSide.Both);
+        }
+
+        [Test]
+        public void Resolve_KeepsDirectNamesAndEyeLookFromV1()
+        {
+            var mappings = ResolveNames("Smile_L", "JawForward", "目上", "口角上げ");
+
+            // v1から引き継いだ定義が先に並ぶので、ARKit名に近い名前が優先される
+            Assert.That(Find(mappings, "mouthSmileLeft").sources[0].names, Does.Contain("Smile_L"));
+            Assert.That(Find(mappings, "jawForward").sources[0].names, Does.Contain("JawForward"));
+            Assert.That(Find(mappings, "eyeLookUpLeft"), Is.Not.Null);
+        }
+
+        [Test]
+        public void Resolve_IgnoresEmptyNames()
+        {
+            var mappings = ResolveNames("", null, "まばたき");
+
+            AssertSource(Find(mappings, "eyeBlinkLeft"), "まばたき", 1.0f, BlendShapeSide.LeftOnly);
+        }
+
+        [Test]
+        public void Generate_WithV2Mappings_BuildsMouthCloseThatCancelsJawOpen()
+        {
+            var vertices = new[] { new Vector3(-1f, 0f, 0f), new Vector3(1f, 0f, 0f) };
+            var source = new FakeMeshRepository(vertices);
+            source.AddShape("あ", new Vector3(0f, -1f, 0f), new Vector3(0f, -1f, 0f));
+            var target = new FakeMeshRepository(vertices);
+            target.AddShape("あ", new Vector3(0f, -1f, 0f), new Vector3(0f, -1f, 0f));
+
+            var options = new BlendShapeGenerationOptions { MappingVersion = AutoMappingVersion.V2 };
+            BlendShapeGenerationEngine.Generate(
+                source,
+                target,
+                new List<CustomBlendShapeMapping>(),
+                AutoMappingTables.ForGeneration(options.MappingVersion, source),
+                options,
+                null,
+                targetIsSourceCopy: true);
+
+            var jawOpen = target.Shapes.Single(shape => shape.Name == "jawOpen").Frames.Last().DeltaVertices;
+            var mouthClose = target.Shapes.Single(shape => shape.Name == "mouthClose").Frames.Last().DeltaVertices;
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                Assert.That((jawOpen[i] + mouthClose[i]).magnitude, Is.EqualTo(0f).Within(1e-5f));
+            }
+        }
+
+        [Test]
+        public void AutoMappingTables_V1ReturnsTheOriginalTable()
+        {
+            var v1 = AutoMappingTables.ForNames(AutoMappingVersion.V1, new[] { "笑い" });
+
+            // v1は従来どおり「笑い」を目と頬の両方に使う
+            Assert.That(v1.Count, Is.EqualTo(ARKitMappingTable.GetMappings().Count));
+            Assert.That(v1.Any(m => m.arkitName == "cheekSquintLeft" && m.sources[0].names.Contains("笑い")), Is.True);
+        }
+
+        [Test]
+        public void Options_DefaultToV1()
+        {
+            Assert.That(new BlendShapeGenerationOptions().MappingVersion, Is.EqualTo(AutoMappingVersion.V1));
+        }
+
+        [Test]
+        public void Summary_V2_CoversEveryRuleAndHasNoUncategorizedName()
+        {
+            var display = ARKitMappingTableV2.GetMappingsForDisplay();
+            var shown = new HashSet<string>(
+                AutoMappingSummary.Build(AutoMappingVersion.V2)
+                    .SelectMany(category => category.Entries)
+                    .Select(entry => entry.ArkitName));
+
+            Assert.That(AutoMappingSummary.FindUncategorizedNames(display), Is.Empty);
+            Assert.That(display.Select(mapping => mapping.arkitName).Where(name => !shown.Contains(name)), Is.Empty);
+        }
+
+        [Test]
+        public void Component_AddedInEditor_StartsWithV2()
+        {
+            var gameObject = new GameObject("v2-default");
+            try
+            {
+                // エディタでコンポーネントを追加したときと同じ経路（Resetが呼ばれる）
+                var component = ObjectFactory.AddComponent<ARKitBlendShapeGeneratorComponent>(gameObject);
+
+                Assert.That(component.mappingVersion, Is.EqualTo(AutoMappingVersion.V2));
+            }
+            finally
+            {
+                Object.DestroyImmediate(gameObject);
+            }
+        }
+
+        [Test]
+        public void Component_SavedBeforeV2_LoadsAsV1()
+        {
+            var gameObject = new GameObject("v1-existing");
+            try
+            {
+                var component = ObjectFactory.AddComponent<ARKitBlendShapeGeneratorComponent>(gameObject);
+
+                // mappingVersionを持たない保存データを読み込む。書かれていないフィールドは
+                // 上書きされないので、いったんフィールド初期値と同じv1へ戻してから読み込む
+                component.mappingVersion = default;
+                JsonUtility.FromJsonOverwrite("{\"intensityMultiplier\":1.0}", component);
+
+                Assert.That(component.mappingVersion, Is.EqualTo(AutoMappingVersion.V1));
+            }
+            finally
+            {
+                Object.DestroyImmediate(gameObject);
+            }
+        }
+    }
+}

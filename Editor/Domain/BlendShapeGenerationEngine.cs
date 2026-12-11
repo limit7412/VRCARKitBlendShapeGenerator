@@ -38,6 +38,8 @@ namespace ARKitBlendShapeGenerator.Domain
         /// </summary>
         public bool ConvertExistingArkitShapes { get; set; } = true;
 
+        public AutoMappingVersion MappingVersion { get; set; } = AutoMappingVersion.V1;
+
         public bool Debug { get; set; }
 
         /// <summary>
@@ -64,6 +66,7 @@ namespace ARKitBlendShapeGenerator.Domain
                 GenerateUnifiedExpressionsOnlyShapes = component.generateUnifiedExpressionsOnlyShapes,
                 // UE専用キーの手続き的生成は、口の手続き的生成の設定に従う
                 EnableProceduralUnifiedExpressionsOnlyShapes = component.enableProceduralMouthShapes,
+                MappingVersion = component.mappingVersion,
                 Debug = component.debugMode
             };
         }

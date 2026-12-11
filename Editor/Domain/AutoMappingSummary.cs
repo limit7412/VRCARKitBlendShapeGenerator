@@ -89,10 +89,10 @@ namespace ARKitBlendShapeGenerator.Domain
         /// <summary>
         /// 自動マッピングと手続き的生成のどちらでも生成されないARKit名は一覧に載せない
         /// </summary>
-        public static IReadOnlyList<AutoMappingCategory> Build()
+        public static IReadOnlyList<AutoMappingCategory> Build(AutoMappingVersion version = AutoMappingVersion.V1)
         {
             // UE専用キーは設定がオンのときだけ生成されるが、一覧は参照用なので設定によらず載せる
-            var mappings = ARKitMappingTable.GetMappings();
+            var mappings = AutoMappingTables.ForDisplay(version);
             mappings.AddRange(UnifiedExpressionsOnlyTable.GetMappings());
 
             var proceduralTargets = new List<string>(ProceduralMouthShapeGenerator.TargetShapeNames);
