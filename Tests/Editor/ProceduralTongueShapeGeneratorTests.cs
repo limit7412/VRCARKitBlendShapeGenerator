@@ -162,15 +162,28 @@ namespace ARKitBlendShapeGenerator.Tests
         }
 
         [Test]
-        public void TryCreateContext_UsesTheMoveAmount_WhenTheTongueHangsDown()
+        public void TryCreateContext_Fails_WhenNothingMovesForward()
         {
-            // 前へ出ず下へ垂れる形では前方成分が無いので、移動量で舌を検出する
+            // 前へ出る頂点が無い形では、一緒に下がる顎を舌から区別できないので検出しない
             Assert.That(
                 ProceduralTongueShapeGenerator.TryCreateContext(
-                    TongueVertices(), TongueOutDeltas(Vector3.down), out var context),
+                    TongueVertices(), TongueOutDeltas(Vector3.down), out _),
+                Is.False);
+        }
+
+        [Test]
+        public void TryCreateContext_ExcludesTheJaw_WhenTheTongueGoesDiagonallyDown()
+        {
+            // 斜め下へ出る舌でも前方成分で測るので、同じく下へ動く顎は舌に含めない
+            var direction = new Vector3(0f, -2f, 1f).normalized;
+
+            Assert.That(
+                ProceduralTongueShapeGenerator.TryCreateContext(
+                    TongueVertices(), TongueOutDeltas(direction), out var context),
                 Is.True);
             Assert.That(context.Weights[TipLeftUpper], Is.EqualTo(1f).Within(0.0001f));
             Assert.That(context.Weights[RootLeftUpper], Is.EqualTo(0f));
+            Assert.That(context.Weights[JawVertexIndex], Is.EqualTo(0f));
         }
 
         // アバターは+Zを向いている前提。左は X < 0 側

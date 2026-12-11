@@ -28,9 +28,9 @@ namespace ARKitBlendShapeGenerator.Domain
             "TongueTwistRight",
         };
 
-        // 舌を出す変形が主に前方へ向かっているとみなす下限（前方成分の最大値 / 移動量の最大値）。
-        // 下回るメッシュは舌が下へ垂れる形なので、前方成分ではなく移動量で舌を検出する
-        private const float ForwardDominanceRatio = 0.5f;
+        // 舌を検出できるとみなす前方成分の下限（前方成分の最大値 / 移動量の最大値）。
+        // 下回る変形は前へ出る頂点を持たず、舌と一緒に動く顎や唇を舌から区別できないので生成を見送る
+        private const float MinForwardRatio = 0.1f;
 
         // 舌のウェイトの立ち上がり範囲（舌を出す変形の最大量に対する比率）。
         // 舌を出すシェイプキーは口も少し開けることがあるので、小さく動くだけの唇や顎を拾わない高さにする
@@ -121,22 +121,20 @@ namespace ARKitBlendShapeGenerator.Domain
                 maxMagnitude = Mathf.Max(maxMagnitude, tongueOutDeltas[i].magnitude);
             }
 
-            if (maxMagnitude <= Mathf.Epsilon)
+            if (maxMagnitude <= Mathf.Epsilon || maxForward < maxMagnitude * MinForwardRatio)
             {
                 return false;
             }
 
-            // 前方成分で測れば、同じシェイプキーが口を開けていても下へ動くだけの顎を舌と取り違えない
-            bool useForward = maxForward >= maxMagnitude * ForwardDominanceRatio;
-            float maxAmount = useForward ? maxForward : maxMagnitude;
-            float low = maxAmount * RegionWeightLowRatio;
-            float range = Mathf.Max(maxAmount * (RegionWeightHighRatio - RegionWeightLowRatio), Mathf.Epsilon);
+            // 前方成分で測れば、同じシェイプキーが口を開けていても下へ動くだけの顎を舌と取り違えない。
+            // 移動量では測らない。舌が斜め下へ出る形で、同じ向きに動く顎を舌に含めてしまう
+            float low = maxForward * RegionWeightLowRatio;
+            float range = Mathf.Max(maxForward * (RegionWeightHighRatio - RegionWeightLowRatio), Mathf.Epsilon);
 
             var weights = new float[vertexCount];
             for (int i = 0; i < vertexCount; i++)
             {
-                float amount = useForward ? tongueOutDeltas[i].z : tongueOutDeltas[i].magnitude;
-                float t = Mathf.Clamp01((amount - low) / range);
+                float t = Mathf.Clamp01((tongueOutDeltas[i].z - low) / range);
                 weights[i] = t * t * (3f - 2f * t);
             }
 
