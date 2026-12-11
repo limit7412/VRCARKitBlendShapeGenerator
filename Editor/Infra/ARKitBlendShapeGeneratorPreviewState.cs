@@ -163,6 +163,37 @@ namespace ARKitBlendShapeGenerator.Infra
                 weightsByArkitName: nextWeights);
         }
 
+        /// <summary>
+        /// いま入っている値をすべて捨て、渡した値だけにする（テスト用の表情の適用）
+        /// </summary>
+        public static void ReplaceWeights(int componentInstanceId, IEnumerable<KeyValuePair<string, float>> weights)
+        {
+            if (componentInstanceId == 0)
+            {
+                return;
+            }
+
+            var nextWeights = new Dictionary<string, float>();
+            if (weights != null)
+            {
+                foreach (var pair in weights)
+                {
+                    float clamped = Mathf.Clamp01(pair.Value);
+                    if (!string.IsNullOrEmpty(pair.Key) && clamped > 0.0001f)
+                    {
+                        nextWeights[pair.Key] = clamped;
+                    }
+                }
+            }
+
+            var current = Current;
+            RuntimeState.Value = new Snapshot(
+                activeComponentInstanceId: componentInstanceId,
+                interactiveEnabled: true,
+                revision: current.Revision + 1,
+                weightsByArkitName: nextWeights);
+        }
+
         public static void NotifyComponentConfigurationChanged()
         {
             ComponentConfigRevision.Value = ComponentConfigRevision.Value + 1;
