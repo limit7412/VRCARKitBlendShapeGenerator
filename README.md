@@ -233,10 +233,12 @@ ARKit名を基準にした生成ではこれらが作られないため、VRChat
 |------|-----------|------|
 | 既存シェイプキーからの自動マッピング | `EyeConstrictLeft/Right`、`EyeDilationLeft/Right` | メッシュに瞳の縮小・拡大のシェイプキー（`瞳小`、`瞳大` など）がある。両目用の形を左右に分割する |
 | 手続き的生成 | `JawBackward`、`LipSuckCornerLeft/Right`、`MouthUpperDeepenLeft/Right`、`MouthTightenerLeft/Right` | `Enable Procedural Mouth Shapes` が有効で、口領域を検出できる |
+| 手続き的生成（舌） | `TongueUp/Down/Left/Right`、`TongueRoll`、`TongueBendDown`、`TongueCurlUp`、`TongueSquish`、`TongueFlat`、`TongueTwistLeft/Right` | `Enable Procedural Mouth Shapes` が有効で、舌を出すシェイプキーがある。`tongueOut` の生成元（自動マッピングまたはカスタムマッピング）か、既存の `tongueOut` / `TongueOut` で前へ動く頂点を舌とみなす |
 | 名前の一致 | 34個すべて | キー名と大文字小文字だけが違うBlendShape（`jawBackward` など）がメッシュにある。新しく生成せず、そのBlendShapeをBlendshapes Setの該当キーへ割り当てる |
 
 キー名と綴りまで一致するBlendShapeは、この設定に関係なくBlendshapes Setへ割り当てられます。
-上の表に無いキー（鼻、頬、舌の大半、喉と首など）は、動かす頂点をメッシュから特定できないため自動では生成しません。
+舌のキーは、舌を出した姿勢を基準にして舌先を動かす差分として作るので、`TongueOut` と同時に動いたときに意図した向きになります。
+上の表に無いキー（鼻、頬、喉と首など）は、動かす頂点をメッシュから特定できないため自動では生成しません。
 カスタムマッピングの生成先にキー名を指定して、手持ちのシェイプキーから作ってください。ARKit名の選択肢の下に、UE専用のキー名が並びます。
 
 カスタムマッピングで指定したUE専用のキーは、この設定がオフでも、Output NamingがARKitでも生成されます。同じキーの自動マッピングと手続き的生成より優先されます。

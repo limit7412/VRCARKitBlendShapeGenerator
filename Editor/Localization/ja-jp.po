@@ -113,7 +113,7 @@ msgid "prop.generate_ue_only.tooltip"
 msgstr "ARKitに対応する形が無いUnified Expressionsのキー（瞳孔、頬をすぼめる、舌など34個）のBlendShapeを、追加で生成します。出力名の種別がUnified Expressionsまたは両方のときだけ働きます。カスタムマッピングでこれらの名前を生成先にしたものは、この設定に関係なく生成されます。"
 
 msgid "inspector.generate_ue_only.note"
-msgstr "瞳の縮小・拡大のシェイプキー（瞳小、瞳大 など）があれば、EyeConstrictとEyeDilationを左右に分けて生成します。\n「口の手続き的生成」がオンなら、JawBackward、LipSuckCorner、MouthUpperDeepen、MouthTightenerも生成します。\nキー名と大文字小文字だけが違うBlendShapeがメッシュにあるキーは、それをBlendshapes Setへ割り当て、重ねて生成しません。\n残りのキー（鼻、頬、舌、喉など）は自動では生成しません。カスタムマッピングで生成先に指定してください。"
+msgstr "瞳の縮小・拡大のシェイプキー（瞳小、瞳大 など）があれば、EyeConstrictとEyeDilationを左右に分けて生成します。\n「口の手続き的生成」がオンなら、JawBackward、LipSuckCorner、MouthUpperDeepen、MouthTightenerも生成します。\n舌を出すシェイプキー（tongueOutの生成元、または既存のtongueOut / TongueOut）があれば、舌の向きと形のキー（TongueUp、TongueRoll など11個）も同じ設定で生成します。\nキー名と大文字小文字だけが違うBlendShapeがメッシュにあるキーは、それをBlendshapes Setへ割り当て、重ねて生成しません。\n残りのキー（鼻、頬、喉など）は自動では生成しません。カスタムマッピングで生成先に指定してください。"
 
 msgid "enum.naming.arkit"
 msgstr "ARKit"
@@ -464,6 +464,9 @@ msgstr "Unified Expressions専用 ※「UE専用シェイプキーを追加で�
 
 msgid "auto_mappings.row.procedural_fallback"
 msgstr "（無い場合は手続き的生成: 要有効化、口領域の検出に口のシェイプキーが必要）"
+
+msgid "auto_mappings.row.procedural_tongue"
+msgstr "（無い場合は手続き的生成: 要有効化、舌の検出に舌を出すシェイプキーが必要）"
 
 # デバッグ
 msgid "debug.show_all_meshes"

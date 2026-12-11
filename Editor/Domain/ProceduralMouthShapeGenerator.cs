@@ -28,7 +28,8 @@ namespace ARKitBlendShapeGenerator.Domain
 
         /// <summary>
         /// 手続き的生成の対象となる、ARKitに対応する形が無いUnified Expressionsのキー名。
-        /// 口領域の検出だけで作れるものに限る。頬や舌のキーは、動かす頂点を口領域から特定できないので対象にしない
+        /// 口領域の検出だけで作れるものに限る。頬のキーは、動かす頂点を口領域から特定できないので対象にしない。
+        /// 舌のキーは、舌を出すシェイプキーから舌を検出する <see cref="ProceduralTongueShapeGenerator"/> が作る
         /// </summary>
         public static readonly string[] UnifiedExpressionsOnlyTargetShapeNames =
         {
