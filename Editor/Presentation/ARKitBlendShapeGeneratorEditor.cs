@@ -1587,7 +1587,12 @@ namespace ARKitBlendShapeGenerator.Presentation
                 bool hasJawOpen = customMappedNames.Contains(jawOpen)
                     ? HasCustomSourceInMesh(jawOpen, sourceShapeNames)
                     : autoSet.Contains(jawOpen);
-                if (hasJawOpen || sourceShapeNames.Contains(jawOpen))
+
+                // 生成側は出力名ごとに相手を探すので、UE名を出すときは既存のJawOpenも相手になる
+                bool hasExistingJawOpen = OutputBlendShapeNameTable
+                    .Resolve(jawOpen, _component.outputNaming)
+                    .Any(output => sourceShapeNames.Contains(output.Name));
+                if (hasJawOpen || hasExistingJawOpen)
                 {
                     autoSet.Add(ARKitMappingTableV2.MouthCloseName);
                 }
