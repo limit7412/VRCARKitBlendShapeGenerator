@@ -355,6 +355,25 @@ namespace ARKitBlendShapeGenerator.Tests
         }
 
         [Test]
+        public void Generate_UsesTheExistingTongueOut_WhenTheAutoMappedOneIsNotWritten()
+        {
+            // 既存のTongueOutを上書きしないときは、見送られる「べー」ではなく残る側の形から舌を検出する。
+            // 「べー」は離れた頂点だけを前へ出すので、こちらを使うと舌の頂点が動かない
+            var other = new Vector3[TongueVertices().Length];
+            other[OutsideVertexIndex] = Vector3.forward * TongueOutDistance;
+            var source = TongueMesh("TongueOut").AddShape("べー", other);
+            var target = TongueMesh("TongueOut").AddShape("べー", other);
+
+            var result = BlendShapeGenerationEngine.Generate(
+                source, target, null, ARKitMappingTable.GetMappings(), CreateOptions(), null);
+
+            Assert.That(result.GeneratedShapes, Has.No.Member("TongueOut"));
+            var tongueUp = target.FindShape("TongueUp").Frames[0].DeltaVertices;
+            Assert.That(tongueUp[TipLeftUpper].y, Is.EqualTo(ExpectedLength * 0.35f).Within(0.00001f));
+            Assert.That(tongueUp[OutsideVertexIndex], Is.EqualTo(Vector3.zero));
+        }
+
+        [Test]
         public void Generate_SkipsTongueShapes_WithoutATongueOutShape()
         {
             var source = TongueMesh("vrc.v_aa");

@@ -718,7 +718,7 @@ namespace ARKitBlendShapeGenerator.Domain
                     adjacentDuplicateName,
                     cancellation,
                     () => ProceduralSource.FromTongue(
-                        ResolveTongueContext(sourceMesh, plannedBlendShapes, existingShapes),
+                        ResolveTongueContext(sourceMesh, plannedByOutputName, existingShapes),
                         options),
                     "tongue out shape not found",
                     plannedTasks,
@@ -1437,15 +1437,17 @@ namespace ARKitBlendShapeGenerator.Domain
         /// <summary>
         /// 舌を出す変形から舌を検出する。舌を出すシェイプキーが無いメッシュではnull。
         ///
-        /// 変形は、このビルドでtongueOutになる形を優先して使う。生成した舌のキーはtongueOutへ足して使うので、
-        /// 同じ形を基準にしないと舌を出したときの向きがずれる。tongueOutの計画が無ければ、既存のシェイプキーを使う
+        /// 変形は、このビルドでTongueOutへ実際に書き込む計画の形を優先して使う。生成した舌のキーはTongueOutへ
+        /// 足して使うので、同じ形を基準にしないと舌を出したときの向きがずれる。
+        /// 収集した計画ではなく書き込む計画を見るのは、既存のTongueOutを上書きせずに残す場合、
+        /// 見送られた計画の形ではなく残る側の形に合わせるため。書き込む計画が無ければ、既存のシェイプキーを使う
         /// </summary>
         private static ProceduralTongueShapeGenerator.TongueContext ResolveTongueContext(
             IMeshRepository sourceMesh,
-            List<PlannedBlendShape> plannedBlendShapes,
+            Dictionary<string, PlannedBlendShape> plannedByOutputName,
             Dictionary<string, int> existingShapes)
         {
-            var deltas = ResolveTongueOutDeltas(sourceMesh, plannedBlendShapes, existingShapes);
+            var deltas = ResolveTongueOutDeltas(sourceMesh, plannedByOutputName, existingShapes);
             if (deltas == null)
             {
                 return null;
@@ -1458,18 +1460,14 @@ namespace ARKitBlendShapeGenerator.Domain
 
         private static Vector3[] ResolveTongueOutDeltas(
             IMeshRepository sourceMesh,
-            List<PlannedBlendShape> plannedBlendShapes,
+            Dictionary<string, PlannedBlendShape> plannedByOutputName,
             Dictionary<string, int> existingShapes)
         {
-            foreach (var planned in plannedBlendShapes)
+            // 舌のキーはUE名で出すときだけ生成するので、相手になるのはUE名のTongueOut
+            if (plannedByOutputName.TryGetValue(TongueOutUnifiedName, out var planned) &&
+                planned.Sources != null &&
+                HasBuildableSource(sourceMesh, planned.Sources))
             {
-                if (planned.ArkitName != TongueOutArkitName ||
-                    planned.Sources == null ||
-                    !HasBuildableSource(sourceMesh, planned.Sources))
-                {
-                    continue;
-                }
-
                 // 舌の検出に要るのは形だけなので、左右の指定と生成強度は反映しない
                 var sum = new Vector3[sourceMesh.VertexCount];
                 var buffer = new Vector3[sourceMesh.VertexCount];
@@ -1500,13 +1498,14 @@ namespace ARKitBlendShapeGenerator.Domain
         }
 
         private const string TongueOutArkitName = "tongueOut";
+        private const string TongueOutUnifiedName = "TongueOut";
 
         /// <summary>
         /// 既存の舌を出すシェイプキー。綴りの一致を優先し、無ければ大文字小文字を無視して探す
         /// </summary>
         private static int FindExistingTongueOutIndex(Dictionary<string, int> existingShapes)
         {
-            if (existingShapes.TryGetValue("TongueOut", out int index) ||
+            if (existingShapes.TryGetValue(TongueOutUnifiedName, out int index) ||
                 existingShapes.TryGetValue(TongueOutArkitName, out index))
             {
                 return index;
