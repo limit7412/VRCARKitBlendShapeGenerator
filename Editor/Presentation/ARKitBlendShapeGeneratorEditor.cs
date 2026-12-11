@@ -1578,12 +1578,16 @@ namespace ARKitBlendShapeGenerator.Presentation
                 processedAutoNames.Add(mapping.arkitName);
             }
 
-            // v2のmouthCloseは実際に使われるjawOpenの逆向きなので、jawOpenがカスタムのときはそちらに従う
+            // v2のmouthCloseは実際に使われるjawOpenの逆向きなので、自動マッピングの有無ではなく
+            // jawOpenが作られるか、メッシュに既にあるかで決まる
             if (_component.mappingVersion == AutoMappingVersion.V2 &&
-                customMappedNames.Contains(ARKitMappingTableV2.MouthCloseSourceName) &&
                 !customMappedNames.Contains(ARKitMappingTableV2.MouthCloseName))
             {
-                if (HasCustomSourceInMesh(ARKitMappingTableV2.MouthCloseSourceName, sourceShapeNames))
+                const string jawOpen = ARKitMappingTableV2.MouthCloseSourceName;
+                bool hasJawOpen = customMappedNames.Contains(jawOpen)
+                    ? HasCustomSourceInMesh(jawOpen, sourceShapeNames)
+                    : autoSet.Contains(jawOpen);
+                if (hasJawOpen || sourceShapeNames.Contains(jawOpen))
                 {
                     autoSet.Add(ARKitMappingTableV2.MouthCloseName);
                 }

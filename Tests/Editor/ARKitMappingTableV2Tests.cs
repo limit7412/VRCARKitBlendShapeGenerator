@@ -441,6 +441,56 @@ namespace ARKitBlendShapeGenerator.Tests
         }
 
         [Test]
+        public void Generate_V2_MouthClosedInvertsExistingUnifiedExpressionsJawOpen_WhenNotOverwriting()
+        {
+            // UE名のJawOpenが既にあり上書きしないときは、残るJawOpenの逆向きにする
+            var target = GenerateV2(
+                new[] { ("あ", -1f), ("JawOpen", -3f) },
+                new List<CustomBlendShapeMapping>(),
+                naming: BlendShapeNaming.UnifiedExpressions);
+
+            Assert.That(target.Shapes.Count(shape => shape.Name == "JawOpen"), Is.EqualTo(1));
+            Assert.That(LastY(target, "JawOpen"), Is.EqualTo(-3f).Within(1e-5f));
+            Assert.That(LastY(target, "MouthClosed"), Is.EqualTo(3f).Within(1e-5f));
+        }
+
+        [Test]
+        public void Generate_V2_MouthCloseInvertsExistingJawOpen_WhenOverwritingWithoutSource()
+        {
+            // 上書きONでも、作り直す元が無いjawOpenはそのまま残る。その形を逆にする
+            var target = GenerateV2(
+                new[] { ("jawOpen", -3f) },
+                new List<CustomBlendShapeMapping>(),
+                overwriteExisting: true);
+
+            Assert.That(LastY(target, "jawOpen"), Is.EqualTo(-3f).Within(1e-5f));
+            Assert.That(LastY(target, "mouthClose"), Is.EqualTo(3f).Within(1e-5f));
+        }
+
+        [Test]
+        public void Generate_V2_Both_EachMouthCloseOutputInvertsItsOwnJawOpenOutput()
+        {
+            // jawOpenは既存を残し、JawOpenは既存のjawOpenから変換される。どちらの逆向きも同じ形になる
+            var target = GenerateV2(
+                new[] { ("あ", -1f), ("jawOpen", -3f) },
+                new List<CustomBlendShapeMapping>(),
+                naming: BlendShapeNaming.Both);
+
+            Assert.That(LastY(target, "mouthClose"), Is.EqualTo(3f).Within(1e-5f));
+            Assert.That(LastY(target, "MouthClosed"), Is.EqualTo(3f).Within(1e-5f));
+        }
+
+        [Test]
+        public void Generate_V2_MouthCloseIsNotGenerated_WithoutAnyJawOpen()
+        {
+            var target = GenerateV2(
+                new[] { ("ん", 0.25f) },
+                new List<CustomBlendShapeMapping>());
+
+            Assert.That(target.Shapes.Any(shape => shape.Name == "mouthClose"), Is.False);
+        }
+
+        [Test]
         public void Generate_V2_KeepsCustomMouthClose()
         {
             var target = GenerateV2(
