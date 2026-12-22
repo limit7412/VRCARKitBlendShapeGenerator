@@ -39,14 +39,21 @@ namespace ARKitBlendShapeGenerator.Infra
         /// </summary>
         public readonly string MismatchDetail;
 
+        /// <summary>
+        /// 本ツールのSetと同じ名前で、書き込みの前からDescriptorにあって置き換えたSetの数
+        /// </summary>
+        public readonly int ReplacedSetCount;
+
         public FaceTrackingWriteResult(
             FaceTrackingWriteStatus status,
             bool meshLimitReached = false,
-            string mismatchDetail = null)
+            string mismatchDetail = null,
+            int replacedSetCount = 0)
         {
             Status = status;
             MeshLimitReached = meshLimitReached;
             MismatchDetail = mismatchDetail;
+            ReplacedSetCount = replacedSetCount;
         }
     }
 
@@ -78,8 +85,10 @@ namespace ARKitBlendShapeGenerator.Infra
 
         /// <summary>
         /// 対応表の内容をSetとして書き込み、対象メッシュをFace Tracking Meshesへ加え、フェイストラッキングを有効にする。
-        /// 本ツールが前のビルドで書いた同名のSetがあれば置き換える（NDMFのビルドは複製へ行うため通常は残らないが、
-        /// 利用者がシーンのDescriptorへ手で写した場合に二重にならないようにする）
+        /// 同名のSetが既にあれば置き換え、その数を結果に入れる。SetはParameter Behaviorsなどから名前で
+        /// 参照されるので、同じ名前のSetを二重にはしない。同名のSetがあるのは、利用者がシーンのDescriptorへ
+        /// 手で写したときか、MA Native Facial Trackingのコンポーネントが同じ名前のSetを持っているとき。
+        /// 後者は本ツールの出力ではないSetを消すことになるため、呼び出し側が警告する
         /// </summary>
         public static FaceTrackingWriteResult Write(
             GameObject avatarRoot,
@@ -117,7 +126,7 @@ namespace ARKitBlendShapeGenerator.Infra
                 descriptor.faceTrackingBlendshapesSetList = new List<VRCAvatarDescriptor.FaceTrackingBlendshapesSet>();
             }
 
-            descriptor.faceTrackingBlendshapesSetList.RemoveAll(
+            int replacedSetCount = descriptor.faceTrackingBlendshapesSetList.RemoveAll(
                 existing => existing != null && existing.setName == FaceTrackingBlendshapesSetTable.SetName);
             descriptor.faceTrackingBlendshapesSetList.Add(set);
 
@@ -144,7 +153,10 @@ namespace ARKitBlendShapeGenerator.Infra
             descriptor.enableFaceTracking = true;
             descriptor.useAllTrackingKeys = true;
 
-            return new FaceTrackingWriteResult(FaceTrackingWriteStatus.Written, meshLimitReached);
+            return new FaceTrackingWriteResult(
+                FaceTrackingWriteStatus.Written,
+                meshLimitReached,
+                replacedSetCount: replacedSetCount);
 #else
             return new FaceTrackingWriteResult(FaceTrackingWriteStatus.Unsupported);
 #endif

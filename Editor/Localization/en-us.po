@@ -631,6 +631,12 @@ msgstr "The tracking keys of the installed VRChat SDK do not match this tool's t
 msgid "log.face_tracking_set.mesh_limit"
 msgstr "Face Tracking Meshes is full, so the target mesh \"{0}\" could not be added. Review Face Tracking Meshes on the Avatar Descriptor."
 
+msgid "log.face_tracking_set.replaced"
+msgstr "The Avatar Descriptor already had a Blendshapes Set named \"{0}\", so it was replaced with this tool's set. If the Avatar Descriptor or an MA Native Facial Tracking component has a set with the same name, rename that set or use only one of the two."
+
+msgid "log.face_tracking_set.renderer_lost"
+msgstr "The mesh \"{0}\" that the blend shapes were generated on was removed by another tool before the Blendshapes Set was written, so the set was not written. Check whether the target object is replaced, for example by Modular Avatar's Replace Object."
+
 # Repairing broken script references
 msgid "repair.progress.scan"
 msgstr "Looking for ARKit BlendShape Generator components with a missing script"
