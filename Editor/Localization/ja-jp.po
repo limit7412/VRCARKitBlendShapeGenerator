@@ -504,12 +504,15 @@ msgstr "メッシュに同名のシェイプキーが複数あり、「既存を
 msgid "log.renderer_not_found"
 msgstr "SkinnedMeshRendererが見つかりません。"
 
-# 重複コンポーネントガード
+# 重複コンポーネントの警告
 msgid "guard.log.duplicate"
-msgstr "同一アバター内にはARKitBlendShapeGeneratorComponentを1つだけ設定できます。重複コンポーネントを削除します。"
+msgstr "同一アバター内にARKitBlendShapeGeneratorComponentが複数あります。ビルドでは \"{0}\" だけを処理し、このコンポーネントは無視します。不要なものを削除してください。"
 
-msgid "guard.dialog.duplicate_removed"
-msgstr "同一アバター内には ARKitBlendShapeGeneratorComponent を1つだけ設定できます。\n\n重複して追加されたコンポーネントを削除しました。"
+msgid "guard.inspector.duplicate_used"
+msgstr "このアバターにはARKitBlendShapeGeneratorComponentが複数あります。ビルドではこのコンポーネントだけを処理し、ほかは無視します。不要なものを削除してください。"
+
+msgid "guard.inspector.duplicate_ignored"
+msgstr "このアバターにはARKitBlendShapeGeneratorComponentが複数あります。ビルドでは \"{0}\" だけを処理し、このコンポーネントは無視します。不要なものを削除してください。"
 
 msgid "create.log.already_exists"
 msgstr "このアバターにはすでにARKitBlendShapeGeneratorComponentがあるため、新しいオブジェクトを作りませんでした。"

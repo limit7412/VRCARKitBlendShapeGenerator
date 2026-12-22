@@ -81,7 +81,8 @@ VRChatのプロジェクトは既定でForce Textです。
 コンポーネントは、アバター内の既存のオブジェクトへ直接付けることもできます。
 対象のオブジェクトを選び、Inspector > Add Component > **KxVRCARKitBlendShapeGenerator** > **Kx VRC ARKit BlendShape Generator** を追加してください。
 付ける先はアバタールートでも、顔メッシュを持つオブジェクトでも、それ以外のオブジェクトでも構いません。
-同一アバター内に置けるコンポーネントは1つだけです。
+同一アバター内で使われるコンポーネントは1つだけです。
+複数あるときは警告を表示し、ビルドではアバタールートに付いたもの（無ければヒエラルキーで最初に見つかるもの）だけを処理します。自動では削除しないので、不要なものを削除してください。
 
 アバタールートに直接付けたコンポーネントは、設定を保ったまま専用のオブジェクトへ移せます。
 ヒエラルキーでアバターを右クリックし、**Kx VRC ARKit BlendShape Generator** > **Move Generator from Avatar Root to Separate Object** を選んでください。

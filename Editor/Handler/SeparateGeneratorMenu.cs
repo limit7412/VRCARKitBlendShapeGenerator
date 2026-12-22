@@ -92,7 +92,7 @@ namespace ARKitBlendShapeGenerator.Handler
 
             // コンポーネントを付けて設定を写すまでは、オブジェクトをアバターの外（シーンの直下）に置いておく。
             // 先にアバターの子にすると、同じアバターにGeneratorが2つある瞬間ができ、
-            // 重複コンポーネントガードがOnValidateで警告を出して削除を予約してしまう。
+            // 重複コンポーネントガードがOnValidateで警告を出してしまう。
             // 親を変えてもOnValidateは呼ばれないため、写し終えてから子にすれば重複の判定にかからない
             var gameObject = new GameObject(CreateGeneratorMenu.ObjectName);
             var destination = gameObject.AddComponent<ARKitBlendShapeGeneratorComponent>();

@@ -9,7 +9,7 @@ namespace ARKitBlendShapeGenerator.Tests
     /// 処理対象コンポーネントの選定の検証。
     ///
     /// 各コンポーネントは別々のルートへ配置している。
-    /// 同一階層に複数置くと重複コンポーネントガードが働き、選定ロジックとは別の要因で結果が変わるため。
+    /// 同一階層に複数置くと重複コンポーネントガードが警告を出し、選定の検証と関係のないログが混ざるため。
     /// 選定はTransformの一致だけで決まるので、階層を組まなくても仕様は確認できる。
     /// </summary>
     public class GenerateBlendShapesUseCaseTests
