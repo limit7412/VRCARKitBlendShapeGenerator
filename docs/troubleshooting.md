@@ -1,5 +1,7 @@
 # トラブルシューティング
 
+日本語 | [English](troubleshooting.en.md)
+
 ## 更新後にコンポーネントがMissing Scriptになった場合
 
 0.3.0以前のバージョンをVCC/ALCOM経由で導入していたプロジェクトでは、パッケージを更新すると、配置済みのコンポーネントがMissing Scriptになることがあります。

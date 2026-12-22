@@ -1,5 +1,7 @@
 # 配布パッケージ
 
+日本語 | [English](packaging.en.md)
+
 リリースへ添付するzipは `.github/scripts/build-packages.sh` が作る。
 release.ymlとprerelease.ymlの両方がこれを呼ぶため、安定版とプレリリースで中身が食い違うことはない。
 

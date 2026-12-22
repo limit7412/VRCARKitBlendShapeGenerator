@@ -1,5 +1,7 @@
 # 生成するBlendShapeの名前と版
 
+日本語 | [English](blendshapes.en.md)
+
 生成するBlendShapeの一覧は[README](../README.md#対応blendshape)にあります。
 ここでは、自動マッピングの版と、生成する名前の体系をまとめます。
 

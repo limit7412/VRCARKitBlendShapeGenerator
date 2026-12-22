@@ -1,5 +1,7 @@
 # 更新の確認と入れ直し
 
+日本語 | [English](update-check.en.md)
+
 更新の確認は、新しいバージョンが出ているかを[Releases](https://github.com/limit7412/VRCARKitBlendShapeGenerator/releases/latest)へ問い合わせる仕組みである。
 問い合わせはエディタの読み込み時に自動で走るため、インスペクタを開く必要はない。
 
