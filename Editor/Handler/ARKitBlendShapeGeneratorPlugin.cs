@@ -53,13 +53,11 @@ namespace ARKitBlendShapeGenerator.Handler
                     {
                         var outcome = GenerateBlendShapesUseCase.ExecuteForBuild(primaryComponent);
 
-                        // ネイティブフェイストラッキングのSetは、生成後のメッシュに合わせてここで書く。
-                        // Descriptorへの変更はビルドの成果物に残り、SDKのビルド後の検証と
-                        // パフォーマンスランクの計算はその成果物を見る。
-                        // Transforming Phaseでのメッシュの差し替え直後に書くため、
-                        // 後続のツール（Modular Avatar、AAO）はSetが書かれた状態のDescriptorを見る
-                        GenerateBlendShapesUseCase.WriteFaceTrackingBlendshapesSet(
-                            ctx.AvatarRootObject, primaryComponent, outcome);
+                        // ネイティブフェイストラッキングのSetは、ここでは割り当てを決めるだけにして、
+                        // Descriptorへの書き込みはModular Avatarの後のパスへ回す。
+                        // 割り当てをここで決めるのは、このパスの終わりでコンポーネントを取り除くため
+                        ctx.GetState<PendingFaceTrackingSet>().Request =
+                            GenerateBlendShapesUseCase.PlanFaceTrackingBlendshapesSet(primaryComponent, outcome);
                     }
 
                     // ビルド時にのみ意味を持つコンポーネントなので、生成の成否にかかわらず取り除く。
@@ -67,7 +65,22 @@ namespace ARKitBlendShapeGenerator.Handler
                     // 検出されないようにするため、Optimizing Phaseより前のここで削除する。
                     RemoveComponents(components);
                 })
-                .PreviewingWith(new ARKitBlendShapeGeneratorPreview());
+                .PreviewingWith(new ARKitBlendShapeGeneratorPreview())
+                // Modular Avatarが入っていないと、下のシーケンスとの前後を決める制約が無くなる。
+                // 生成が必ず先になるように、パス同士の順序も直接指定する
+                .BeforePass(WriteFaceTrackingBlendshapesSetPass.Instance);
+
+            // ネイティブフェイストラッキングのSetは、Modular Avatarの後でDescriptorへ書く。
+            // MA Native Facial Trackingは「Clear base avatar configuration」が有効だと、
+            // DescriptorのFace Tracking Meshes・Blendshapes Sets・Parameter Behaviorsを空にしてから
+            // 自分の設定を追記する。Modular Avatarより前に書いたSetはそこで消えるので、後から書き足す。
+            // NDMFの順序制約はシーケンスごとに付くため、同じプラグインの中で
+            // 生成はModular Avatarの前、書き込みは後、と分けて置ける。
+            // 他のプラグインのAfterPluginは本プラグインの最後のパスより後を指すので、
+            // 本ツールの後に動くツール（Kx VRC NativeFT Manager）はSetが書かれたDescriptorを見る
+            InPhase(BuildPhase.Transforming)
+                .AfterPlugin("nadena.dev.modular-avatar")
+                .Run(WriteFaceTrackingBlendshapesSetPass.Instance);
         }
 
         private static void RemoveComponents(ARKitBlendShapeGeneratorComponent[] components)
@@ -86,6 +99,35 @@ namespace ARKitBlendShapeGenerator.Handler
 
                 Object.DestroyImmediate(component);
             }
+        }
+    }
+
+    /// <summary>
+    /// 生成のパスが決めたSetの書き込み内容を、書き込みのパスへ渡すための入れ物
+    /// </summary>
+    internal sealed class PendingFaceTrackingSet
+    {
+        /// <summary>書き込む内容。書き込まないときはnull</summary>
+        public GenerateBlendShapesUseCase.FaceTrackingSetRequest Request;
+    }
+
+    /// <summary>
+    /// ネイティブフェイストラッキングのBlendshapes SetをDescriptorへ書き込むパス。
+    /// 生成のパスから順序を指定できるように、名前を持つパスにしている
+    /// </summary>
+    internal sealed class WriteFaceTrackingBlendshapesSetPass : Pass<WriteFaceTrackingBlendshapesSetPass>
+    {
+        public override string DisplayName => "Write Native FT Blendshapes Set";
+
+        protected override void Execute(BuildContext context)
+        {
+            var pending = context.GetState<PendingFaceTrackingSet>();
+            var request = pending.Request;
+            pending.Request = null;
+
+            // Descriptorへの変更はビルドの成果物に残り、SDKのビルド後の検証と
+            // パフォーマンスランクの計算はその成果物を見る
+            GenerateBlendShapesUseCase.WriteFaceTrackingBlendshapesSet(context.AvatarRootObject, request);
         }
     }
 }

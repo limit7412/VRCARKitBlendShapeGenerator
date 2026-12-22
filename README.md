@@ -253,10 +253,15 @@ VRChatのネイティブフェイストラッキングは、Avatar Descriptorの
 
 `Write Native FT Blendshapes Set` を有効にすると、ビルド時に次を行います。
 
-- Unified Expressionsのトラッキングキーごとに、生成したBlendShapeへの対応を持つBlendshapes Setを1つ、Avatar Descriptorへ追加する（既に本ツールが追加したSetがあれば置き換える）
+- Unified Expressionsのトラッキングキーごとに、生成したBlendShapeへの対応を持つBlendshapes Setを1つ、Avatar Descriptorへ追加する（同じ名前のSetが既にあれば置き換え、警告を出す）
 - 対象のSkinnedMeshRendererを **Face Tracking Meshes** に加える
 - Descriptorのフェイストラッキング（Enable Face Tracking）と、全トラッキングキーの受信（Use All Tracking Keys）を有効にする。後者が無効だと受け取るキーが視線とまばたきに限られ、Setに書いた口や頬の割り当てが動かないため
 - Avatar DescriptorのLip Syncに設定済みのビゼーム（`vrc.v_aa` など）を、Setのビゼーム欄へ写す。Lip Syncがシェイプキーでビゼームを動かすモードで、その対象が同じメッシュのときに限る
+
+BlendShapeの生成はModular Avatarより前に行いますが、Descriptorへの書き込みはModular Avatarの後に行います。
+Modular Avatarの `MA Native Facial Tracking` は、「Clear base avatar configuration」を有効にすると、Avatar DescriptorのFace Tracking Meshes、Blendshapes Sets、Parameter Behaviorsを空にしてから自分の設定を書き込みます。
+本ツールはその後に書き足すので、本ツールのSetと対象メッシュは残ります。
+`MA Native Facial Tracking` が書いたSetとメッシュも残しますが、本ツールのSetと同じ名前（`Kx VRC ARKit BlendShape Generator`）のSetだけは置き換えます。
 
 ビゼーム欄は、Lip Syncのモードを「Viseme Blend Shape Face Tracking」にしたときだけ使われます。
 このモードでは、Descriptorの **Viseme Dampen** で、口のトラッキングと音声の口パクが重なって口が開きすぎるのを抑えられます（`jawOpen` とビゼームの「あ」が同じ形から作られているアバターで起きやすい）。
