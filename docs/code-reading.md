@@ -174,7 +174,7 @@ VPM版でファイルを置き換えないのは、版数をVCC/ALCOMが `vpm-ma
 - **カスタムマッピングの重複検証**：生成を中止する検証は、ビルド入口、プレビュー、生成エンジン内の3か所で行う。
   エンジンは呼び出し元の検証を前提にせず、自身でも確認する。
   このほかインスペクタも、編集中に同じ判定（`CustomMappingValidation`）でエラーを表示する
-- **重複コンポーネントの排除**：`DisallowMultipleComponent` は同一GameObject内しか防げないため、アバター単位の一意性は `DuplicateComponentGuard` が `OnValidate` フック経由で担保する。
+- **重複コンポーネントの警告**：`DisallowMultipleComponent` は同一GameObject内しか防げないため、アバター単位の重複は `DuplicateComponentGuard` が `OnValidate` フック経由で検知して警告する。削除はしない。ビルドは選定された1つだけを処理する。
   ビルド時にも `SelectPrimaryComponent` で1つに絞る
 - **更新確認の外部通信**：Editorから外部へ出る通信はここだけで、既定で行う。
   止めた選択は `EditorPrefs` に持ち、Preferences > ARKit BlendShape Generator から変えられる

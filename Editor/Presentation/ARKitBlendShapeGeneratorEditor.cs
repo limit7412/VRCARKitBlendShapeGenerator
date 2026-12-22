@@ -127,6 +127,31 @@ namespace ARKitBlendShapeGenerator.Presentation
             InvalidatePreviewCategoryCache();
         }
 
+        /// <summary>
+        /// アバターにGeneratorが複数あるとき、ビルドで処理されるのがどれかを示す。
+        /// 重複は自動では消さないので、どちらを残すかを利用者が決められるようにする
+        /// </summary>
+        private void DrawDuplicateWarning()
+        {
+            if (serializedObject.isEditingMultipleObjects)
+            {
+                return;
+            }
+
+            var component = (ARKitBlendShapeGeneratorComponent)target;
+            var primary = DuplicateComponentGuard.FindPrimaryOfDuplicates(component);
+            if (primary == null)
+            {
+                return;
+            }
+
+            EditorGUILayout.HelpBox(
+                primary == component
+                    ? S("guard.inspector.duplicate_used")
+                    : S("guard.inspector.duplicate_ignored", primary.name),
+                MessageType.Warning);
+        }
+
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
@@ -140,6 +165,7 @@ namespace ARKitBlendShapeGenerator.Presentation
             UpdateNotice.Draw();
 
             EditorGUILayout.HelpBox(S("inspector.description"), MessageType.Info);
+            DrawDuplicateWarning();
 
             // 設定欄のラベルは言語によって長さが大きく変わるため、最長のラベルに幅を合わせる。
             // 0を入れると既定の幅へ戻るので、描画が途中で打ち切られても後続のエディタへ幅を持ち越さない

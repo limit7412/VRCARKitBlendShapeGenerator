@@ -34,8 +34,8 @@ namespace ARKitBlendShapeGenerator.Handler
         /// parentの子にGeneratorを付けたオブジェクトを作る。parentがnullならシーンの直下に作る。
         ///
         /// アバターにすでにGeneratorがあるときは作らず、既存のGeneratorを選択してnullを返す。
-        /// 作ってから重複コンポーネントガードに任せると、新しい側が残る並びのときに
-        /// 利用者が設定した既存のGeneratorの方が消えるため
+        /// 重複したGeneratorは自動では消えず、ビルドは1つだけを処理する。
+        /// 作ってしまうと、新しい側が選ばれる並びのときに利用者が設定した既存のGeneratorの方が無視されるため
         /// </summary>
         internal static GameObject CreateObject(GameObject parent)
         {

@@ -504,12 +504,15 @@ msgstr "Generation was aborted because the mesh has multiple blend shapes with t
 msgid "log.renderer_not_found"
 msgstr "SkinnedMeshRenderer not found."
 
-# Duplicate component guard
+# Duplicate component warning
 msgid "guard.log.duplicate"
-msgstr "Only one ARKitBlendShapeGeneratorComponent can be placed per avatar. The duplicate component will be removed."
+msgstr "This avatar has more than one ARKitBlendShapeGeneratorComponent. Only \"{0}\" is processed at build time and this component is ignored. Remove the ones you do not need."
 
-msgid "guard.dialog.duplicate_removed"
-msgstr "Only one ARKitBlendShapeGeneratorComponent can be placed per avatar.\n\nThe duplicate component that was added has been removed."
+msgid "guard.inspector.duplicate_used"
+msgstr "This avatar has more than one ARKitBlendShapeGeneratorComponent. Only this component is processed at build time and the others are ignored. Remove the ones you do not need."
+
+msgid "guard.inspector.duplicate_ignored"
+msgstr "This avatar has more than one ARKitBlendShapeGeneratorComponent. Only \"{0}\" is processed at build time and this component is ignored. Remove the ones you do not need."
 
 msgid "create.log.already_exists"
 msgstr "This avatar already has an ARKitBlendShapeGeneratorComponent, so no new object was created."
