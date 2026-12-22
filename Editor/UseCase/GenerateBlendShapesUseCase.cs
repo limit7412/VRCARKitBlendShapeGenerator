@@ -208,26 +208,29 @@ namespace ARKitBlendShapeGenerator.UseCase
         }
 
         /// <summary>
-        /// ネイティブフェイストラッキングのBlendshapes SetをAvatar Descriptorへ書き込む。
+        /// ネイティブフェイストラッキングのBlendshapes Setへ書く内容を決める。書き込まないときはnullを返す。
         ///
-        /// 生成後のメッシュにあるシェイプキー名から、トラッキングキーごとの割り当てを決めて書く。
+        /// 生成後のメッシュにあるシェイプキー名から、トラッキングキーごとの割り当てを決める。
         /// 生成物だけでなくメッシュにもとからあるシェイプキーも候補に含めるのは、
-        /// SDKの自動入力をビルド時に行うのと同じ結果にするため
+        /// SDKの自動入力をビルド時に行うのと同じ結果にするため。
+        ///
+        /// Descriptorへの書き込み（<see cref="WriteFaceTrackingBlendshapesSet"/>）と分けているのは、
+        /// 書き込みをModular Avatarの後で行うため。その時点ではコンポーネントが取り除かれているので、
+        /// コンポーネントの設定に依る判断はここで済ませる
         /// </summary>
-        public static void WriteFaceTrackingBlendshapesSet(
-            GameObject avatarRoot,
+        public static FaceTrackingSetRequest PlanFaceTrackingBlendshapesSet(
             ARKitBlendShapeGeneratorComponent component,
             BuildOutcome outcome)
         {
             if (component == null || !component.writeFaceTrackingBlendshapesSet || outcome == null)
             {
-                return;
+                return null;
             }
 
             if (!FaceTrackingDescriptorWriter.IsSupported)
             {
                 Debug.LogWarning("[ARKitGenerator] " + S("log.face_tracking_set.unsupported"), component);
-                return;
+                return null;
             }
 
             // UE専用キーを生成する設定では、大文字小文字だけが違う名前で元からあるシェイプキーもそのキーへ割り当てる。
@@ -238,7 +241,63 @@ namespace ARKitBlendShapeGenerator.UseCase
                 ignoreCaseForUnifiedExpressionsOnly: UnifiedExpressionsOnlyTable.IsGenerationEnabled(
                     component.outputNaming,
                     component.generateUnifiedExpressionsOnlyShapes));
-            var written = FaceTrackingDescriptorWriter.Write(avatarRoot, outcome.Renderer, plan);
+
+            return new FaceTrackingSetRequest(
+                outcome.Renderer,
+                outcome.Renderer != null ? outcome.Renderer.name : string.Empty,
+                plan);
+        }
+
+        /// <summary>
+        /// <see cref="PlanFaceTrackingBlendshapesSet"/>が決めた、Setの書き込み内容
+        /// </summary>
+        internal sealed class FaceTrackingSetRequest
+        {
+            /// <summary>
+            /// Setを適用するレンダラー。決めてから書き込むまでの間に他のツールが破棄することがある
+            /// </summary>
+            public readonly SkinnedMeshRenderer Renderer;
+
+            /// <summary>レンダラーの名前。破棄された後もログに出せるように控えておく</summary>
+            public readonly string RendererName;
+
+            public readonly FaceTrackingBlendshapesSetPlan Plan;
+
+            public FaceTrackingSetRequest(
+                SkinnedMeshRenderer renderer,
+                string rendererName,
+                FaceTrackingBlendshapesSetPlan plan)
+            {
+                Renderer = renderer;
+                RendererName = rendererName;
+                Plan = plan;
+            }
+        }
+
+        /// <summary>
+        /// ネイティブフェイストラッキングのBlendshapes SetをAvatar Descriptorへ書き込む。
+        /// requestがnullのときは何もしない
+        /// </summary>
+        public static void WriteFaceTrackingBlendshapesSet(GameObject avatarRoot, FaceTrackingSetRequest request)
+        {
+            if (request == null)
+            {
+                return;
+            }
+
+            // 生成からここまでの間にModular Avatarのパスが挟まる。
+            // MA Replace Objectなどで対象のオブジェクトが差し替えられると、控えていたレンダラーは破棄されている。
+            // 差し替え後のメッシュが割り当てのシェイプキーを持つとは限らないので、Setは書かない
+            if (request.Renderer == null)
+            {
+                Debug.LogWarning(
+                    "[ARKitGenerator] " + S("log.face_tracking_set.renderer_lost", request.RendererName),
+                    avatarRoot);
+                return;
+            }
+
+            var plan = request.Plan;
+            var written = FaceTrackingDescriptorWriter.Write(avatarRoot, request.Renderer, plan);
 
             switch (written.Status)
             {
@@ -249,24 +308,38 @@ namespace ARKitBlendShapeGenerator.UseCase
                             FaceTrackingBlendshapesSetTable.SetName,
                             plan.AssignedCount,
                             plan.BlendShapeNames.Length),
-                        component);
+                        request.Renderer);
+
+                    if (written.ReplacedSetCount > 0)
+                    {
+                        Debug.LogWarning(
+                            "[ARKitGenerator] " + S(
+                                "log.face_tracking_set.replaced",
+                                FaceTrackingBlendshapesSetTable.SetName),
+                            request.Renderer);
+                    }
+
                     if (written.MeshLimitReached)
                     {
                         Debug.LogWarning(
-                            "[ARKitGenerator] " + S("log.face_tracking_set.mesh_limit", outcome.Renderer.name),
-                            component);
+                            "[ARKitGenerator] " + S("log.face_tracking_set.mesh_limit", request.RendererName),
+                            request.Renderer);
                     }
                     break;
                 case FaceTrackingWriteStatus.DescriptorNotFound:
-                    Debug.LogWarning("[ARKitGenerator] " + S("log.face_tracking_set.descriptor_not_found"), component);
+                    Debug.LogWarning(
+                        "[ARKitGenerator] " + S("log.face_tracking_set.descriptor_not_found"),
+                        request.Renderer);
                     break;
                 case FaceTrackingWriteStatus.KeyMismatch:
                     Debug.LogError(
                         "[ARKitGenerator] " + S("log.face_tracking_set.key_mismatch", written.MismatchDetail),
-                        component);
+                        request.Renderer);
                     break;
                 case FaceTrackingWriteStatus.Unsupported:
-                    Debug.LogWarning("[ARKitGenerator] " + S("log.face_tracking_set.unsupported"), component);
+                    Debug.LogWarning(
+                        "[ARKitGenerator] " + S("log.face_tracking_set.unsupported"),
+                        request.Renderer);
                     break;
             }
         }

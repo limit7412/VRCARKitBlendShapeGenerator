@@ -71,7 +71,15 @@ Modular Avatarより前に置くのは、Jerry's Templates（MAプレハブ）�
 
 1. アバター内のコンポーネントを収集し、`GenerateBlendShapesUseCase.SelectPrimaryComponent` で1つに絞る（アバタールート直付けを優先）
 2. `GenerateBlendShapesUseCase.ExecuteForBuild` が、カスタムマッピングの重複検証、対象レンダラーの解決、メッシュの複製を行い、複製へ生成してからレンダラーへ差し替える
-3. コンポーネントは生成の成否にかかわらず削除する（ビルド終盤の最適化ツールに未知のコンポーネントとして検出されないようにするため）
+3. `Write Native FT Blendshapes Set` が有効なら、`GenerateBlendShapesUseCase.PlanFaceTrackingBlendshapesSet` がSetの割り当てを決め、NDMFのビルドコンテキスト（`ctx.GetState`）へ預ける
+4. コンポーネントは生成の成否にかかわらず削除する（ビルド終盤の最適化ツールに未知のコンポーネントとして検出されないようにするため）
+5. `WriteFaceTrackingBlendshapesSetPass` が、預けた割り当てを `GenerateBlendShapesUseCase.WriteFaceTrackingBlendshapesSet` へ渡す。`FaceTrackingDescriptorWriter.Write` がSetの追加、Face Tracking Meshesへの登録、フェイストラッキングの有効化を行う
+
+手順5の書き込みは、手順1〜4とは別のパスである。
+このパスはModular Avatarの後に実行されるよう登録している。
+Modular Avatarの `MA Native Facial Tracking` は、「Clear base avatar configuration」が有効だとDescriptorのSetとFace Tracking Meshesを空にしてから自分の設定を追記するので、それより前に書いたSetは消える。
+NDMFの順序制約はシーケンスごとに付くため、1つのプラグインの中で、生成はModular Avatarの前、書き込みは後、と分けて置ける。
+Modular Avatarが入っていないプロジェクトでは2つのシーケンスの前後を決める制約が無くなるので、生成のパスに `BeforePass` を付けて、書き込みより先になることを直接指定している。
 
 ### 生成エンジン
 

@@ -23,6 +23,12 @@
     "defineConstraints": [
         "UNITY_INCLUDE_TESTS"
     ],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "com.vrchat.avatars",
+            "expression": "3.10.6",
+            "define": "KX_VRC_NATIVE_FACE_TRACKING"
+        }
+    ],
     "noEngineReferences": false
 }
