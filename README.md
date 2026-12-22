@@ -1,5 +1,7 @@
 # Kx VRC ARKit BlendShape Generator
 
+日本語 | [English](README.en.md)
+
 顔トラ機材を投入するのにBlendShapeが無いアバターをどうにかするために既存表情からARKit用BlendShapeを生成するやつをClaude Codeに作らせました
 あくまで自分用の簡易的なもので100%生成したコードなのでメンテは期待しないでください
 
