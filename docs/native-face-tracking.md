@@ -1,5 +1,7 @@
 # ネイティブフェイストラッキングのBlendshapes Set（実験的）
 
+日本語 | [English](native-face-tracking.en.md)
+
 VRChatのネイティブフェイストラッキングは、Avatar Descriptorの **Blendshapes Sets** に書かれた「トラッキングキー → シェイプキー名」の対応だけを動かします。
 キーと同じ名前のシェイプキーがあっても、自動では対応づけられません。
 対応を埋めるSDKの自動入力（Auto Fill）はエディタ上のメッシュを見るため、ビルド中にしか存在しない本ツールの生成物は見つけられません。

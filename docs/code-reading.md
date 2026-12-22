@@ -1,5 +1,7 @@
 # コードリーディングガイド
 
+日本語 | [English](code-reading.en.md)
+
 このリポジトリを初めて読む人向けに、全体の構造と読み始めの入口をまとめる。
 機能の使い方は `README.md` と [usage.md](usage.md) に、テストの実行手順は [development.md](development.md) にあるため、ここでは構造と処理の流れを扱う。
 

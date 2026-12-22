@@ -1,5 +1,7 @@
 # CIでのテスト実行
 
+日本語 | [English](ci.en.md)
+
 `.github/workflows/test.yml` が、PRごとにEditModeテストを実行する。
 結果は「EditMode Test Results」チェックとしてPRに出る。
 

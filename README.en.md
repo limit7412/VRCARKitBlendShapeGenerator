@@ -10,8 +10,6 @@ The description below is generated.
 An NDMF plugin that automatically generates ARKit BlendShapes from VRChat/MMD BlendShapes.
 Used together with Jerry's Templates, it lets you add face tracking support to an avatar that does not have it.
 
-The detailed documents under `docs/` are written in Japanese.
-
 ## Requirements
 
 - Unity 2022.3.6f1 or later
@@ -40,7 +38,7 @@ Extract it and drag it into Unity, and it is imported into `Assets/AtelierKairox
 Both use the same assembly name, so a project that contains both does not compile.
 
 You can update from the notification described in "Update check" below.
-The steps for reinstalling by hand are in [docs/update-check.md](docs/update-check.md).
+The steps for reinstalling by hand are in [docs/update-check.md](docs/update-check.en.md).
 
 ### Update check
 
@@ -53,7 +51,7 @@ You are notified only when a stable version is released.
 Under `Packages/` (installed via VCC/ALCOM), the inspector only tells you that a new version is available, and you update with VCC/ALCOM.
 Under `Assets/` (installed from the unitypackage), you can update directly from the notification dialog or from the "Update" button shown at the top of the inspector.
 
-How the update works and what to watch out for (the backup taken before importing, the limitation when the folder has been moved, and so on) are in [docs/update-check.md](docs/update-check.md).
+How the update works and what to watch out for (the backup taken before importing, the limitation when the folder has been moved, and so on) are in [docs/update-check.md](docs/update-check.en.md).
 
 ## Usage
 
@@ -79,7 +77,7 @@ Choosing **Move to Separate Object** from the component's gear menu in the Inspe
 A `Kx ARKit BlendShape Generator` object is created as a child of the avatar root, and the component moves there.
 The move can be reverted with a single Undo.
 
-The settings, custom mappings and how to use the preview are described in [docs/usage.md](docs/usage.md).
+The settings, custom mappings and how to use the preview are described in [docs/usage.md](docs/usage.en.md).
 
 ## Supported BlendShapes
 
@@ -94,31 +92,31 @@ The following ARKit BlendShapes are generated automatically:
 - **Tongue**: tongueOut
 
 They are mapped automatically from the standard VRChat/MMD BlendShape names (vrc.blink, まばたき, あ, い, う and so on).
-With automatic mapping, a BlendShape is not generated when the avatar has no corresponding shape key (part of the mouth can be filled in by [procedural generation](docs/mouth.md)).
+With automatic mapping, a BlendShape is not generated when the avatar has no corresponding shape key (part of the mouth can be filled in by [procedural generation](docs/mouth.en.md)).
 Few avatars have shape keys such as `EyeUp_L` or `目上` for gaze (Eye Look), so in most cases it has to be set up by hand with custom mappings.
 The shape key names that correspond to each ARKit name can be checked in "Auto Mapping List (Reference)" in the inspector.
-Only `mouthPucker` is not generated automatically because it easily breaks the shape of the mouth. The reason and the background are in [docs/mapping.md](docs/mapping.md).
+Only `mouthPucker` is not generated automatically because it easily breaks the shape of the mouth. The reason and the background are in [docs/mapping.md](docs/mapping.en.md).
 
 ## Documents
 
 The details of how to use the tool are in `docs/`.
 
-- [Detailed usage](docs/usage.md): settings, custom mappings, NDMF preview, and use with tools that fix edited expressions
-- [Names and versions of the generated BlendShapes](docs/blendshapes.md): versions of the automatic mapping, output naming, and UE-only shape keys
-- [Blendshapes Set for native face tracking (experimental)](docs/native-face-tracking.md): writing to the Avatar Descriptor, and use with AAO: Avatar Optimizer
-- [Procedural mouth shapes and mouth cancellation](docs/mouth.md): generating mouth shapes that have no shape key, and cancelling out a BlendShape that is always applied
-- [Mapping details](docs/mapping.md): how custom mappings are matched, the v2 mapping table, and the table for Unified Expressions names
-- [Update check and reinstalling](docs/update-check.md): how the update works, and the steps for reinstalling by hand
-- [Troubleshooting](docs/troubleshooting.md): when components become Missing Script after an update
+- [Detailed usage](docs/usage.en.md): settings, custom mappings, NDMF preview, and use with tools that fix edited expressions
+- [Names and versions of the generated BlendShapes](docs/blendshapes.en.md): versions of the automatic mapping, output naming, and UE-only shape keys
+- [Blendshapes Set for native face tracking (experimental)](docs/native-face-tracking.en.md): writing to the Avatar Descriptor, and use with AAO: Avatar Optimizer
+- [Procedural mouth shapes and mouth cancellation](docs/mouth.en.md): generating mouth shapes that have no shape key, and cancelling out a BlendShape that is always applied
+- [Mapping details](docs/mapping.en.md): how custom mappings are matched, the v2 mapping table, and the table for Unified Expressions names
+- [Update check and reinstalling](docs/update-check.en.md): how the update works, and the steps for reinstalling by hand
+- [Troubleshooting](docs/troubleshooting.en.md): when components become Missing Script after an update
 
 ## Development
 
 Information for developers is in `docs/`.
 
-- [Code reading guide](docs/code-reading.md): the overall structure of the code and where to start reading
-- [Development environment and running tests](docs/development.md): where the tests are and how to run them locally
-- [Distribution packages](docs/packaging.md): the layout of the release zip and why the GUIDs are fixed
-- [Running tests in CI](docs/ci.md): tests and checks for each PR, and setting up the Unity license
+- [Code reading guide](docs/code-reading.en.md): the overall structure of the code and where to start reading
+- [Development environment and running tests](docs/development.en.md): where the tests are and how to run them locally
+- [Distribution packages](docs/packaging.en.md): the layout of the release zip and why the GUIDs are fixed
+- [Running tests in CI](docs/ci.en.md): tests and checks for each PR, and setting up the Unity license
 
 ## License
 

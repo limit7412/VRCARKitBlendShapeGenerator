@@ -1,5 +1,7 @@
 # 開発環境とテストの実行
 
+日本語 | [English](development.en.md)
+
 生成ロジックのテストは `Tests/Editor` にEditModeテストとして置いている。
 メッシュの読み書きは `IMeshRepository` 越しに行っているため、テストでは `UnityEngine.Mesh` を使わずインメモリ実装（`FakeMeshRepository`）へ差し替えて検証する。
 
