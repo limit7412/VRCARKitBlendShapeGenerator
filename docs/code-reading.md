@@ -1,7 +1,7 @@
 # コードリーディングガイド
 
 このリポジトリを初めて読む人向けに、全体の構造と読み始めの入口をまとめる。
-機能の使い方は `README.md` に、テストの実行手順は [development.md](development.md) にあるため、ここでは構造と処理の流れを扱う。
+機能の使い方は `README.md` と [usage.md](usage.md) に、テストの実行手順は [development.md](development.md) にあるため、ここでは構造と処理の流れを扱う。
 
 ## このパッケージがやること
 
@@ -158,7 +158,7 @@ VPM版でファイルを置き換えないのは、版数をVCC/ALCOMが `vpm-ma
 
 次の順で読むと迷いにくい。
 
-1. `README.md`：機能と設定項目を把握する。
+1. `README.md` と [usage.md](usage.md)：機能と設定項目を把握する。
    生成ロジックの分岐は機能仕様の反映なので、先に仕様を知らないと分岐の意図が読めない
 2. `Runtime/ARKitBlendShapeGeneratorComponent.cs`：設定項目の一覧。
    ユーザーが調整できる設定はすべてここにあり、メッシュや自動マッピング定義といった残りの入力はUseCaseが組み立ててエンジンへ渡す
