@@ -1521,9 +1521,10 @@ namespace ARKitBlendShapeGenerator.Presentation
 
         private static HashSet<string> AvailableNames(PreviewShapeCategories previewCategories, PreviewShapeGroup group)
         {
-            return group == PreviewShapeGroup.UnifiedExpressions
-                ? previewCategories.UnifiedExpressionsSet
-                : previewCategories.ArkitSet;
+            return PreviewTestExpressions.SelectAvailableNames(
+                group,
+                previewCategories.ArkitSet,
+                previewCategories.UnifiedExpressionsSet);
         }
 
         /// <summary>

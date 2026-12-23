@@ -120,6 +120,40 @@ namespace ARKitBlendShapeGenerator.Domain
         public static IReadOnlyList<PreviewTestExpression> GetAll() => Expressions;
 
         /// <summary>
+        /// 入れる先の体系で、表情が値を入れられるシェイプキー名を選ぶ。
+        ///
+        /// ARKitに対応する形が無いUnified Expressionsのキー（瞳孔など）は、一覧ではUnified Expressionsの
+        /// 区分に入るが、名前が1つしか無い。入れる先がARKitでも二重に掛かることは無いので、対象に含める。
+        /// 含めないと、出力名が「両方」で入れる先がARKitのときに、瞳孔の表情だけ動かなくなる
+        /// </summary>
+        public static HashSet<string> SelectAvailableNames(
+            PreviewShapeGroup group,
+            ICollection<string> arkitNames,
+            ICollection<string> unifiedExpressionsNames)
+        {
+            if (group == PreviewShapeGroup.UnifiedExpressions)
+            {
+                return unifiedExpressionsNames != null
+                    ? new HashSet<string>(unifiedExpressionsNames)
+                    : new HashSet<string>();
+            }
+
+            var result = arkitNames != null ? new HashSet<string>(arkitNames) : new HashSet<string>();
+            if (unifiedExpressionsNames != null)
+            {
+                foreach (var name in unifiedExpressionsNames)
+                {
+                    if (UnifiedExpressionsOnlyTable.Contains(name))
+                    {
+                        result.Add(name);
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
         /// 表情を、指定した名前の体系のシェイプキー名ごとの値へ展開する。
         ///
         /// ARKit名とUnified Expressions名の両方へ同時に入れると同じ形が二重に掛かるので、

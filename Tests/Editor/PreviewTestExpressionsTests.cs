@@ -122,6 +122,35 @@ namespace ARKitBlendShapeGenerator.Tests
         }
 
         [Test]
+        public void SelectAvailableNames_Arkit_IncludesUnifiedExpressionsOnlyKeys()
+        {
+            // 出力名が「両方」のとき。瞳孔のキーはUnified Expressionsの区分にしか無いが、ARKitへ入れるときも動かす
+            var arkit = new HashSet<string> { "eyeSquintLeft", "eyeSquintRight" };
+            var unified = new HashSet<string>
+            {
+                "EyeSquintLeft", "EyeSquintRight", "EyeConstrictLeft", "EyeConstrictRight",
+            };
+
+            var available = PreviewTestExpressions.SelectAvailableNames(PreviewShapeGroup.ARKit, arkit, unified);
+            var weights = PreviewTestExpressions.Resolve(Find("bright_place"), PreviewShapeGroup.ARKit, available);
+
+            Assert.That(
+                weights.Keys,
+                Is.EquivalentTo(new[] { "EyeConstrictLeft", "EyeConstrictRight", "eyeSquintLeft", "eyeSquintRight" }));
+        }
+
+        [Test]
+        public void SelectAvailableNames_UnifiedExpressions_ReturnsOnlyUnifiedExpressionsNames()
+        {
+            var available = PreviewTestExpressions.SelectAvailableNames(
+                PreviewShapeGroup.UnifiedExpressions,
+                new HashSet<string> { "eyeSquintLeft" },
+                new HashSet<string> { "EyeSquintLeft", "EyeConstrictLeft" });
+
+            Assert.That(available, Is.EquivalentTo(new[] { "EyeSquintLeft", "EyeConstrictLeft" }));
+        }
+
+        [Test]
         public void Resolve_BrightPlace_CombinesPupilKeysWithConvertedEyelidKeys()
         {
             // 瞳孔のキーはキー名のまま、まぶたのキーは入れる先の体系の名前へ変換して入れる
