@@ -54,6 +54,14 @@ namespace ARKitBlendShapeGenerator
         [Tooltip("Additionally generate blend shapes for the Unified Expressions keys that have no ARKit counterpart (pupil, cheek suck, tongue, etc.), by name matching, auto mapping and procedural generation. Only takes effect while Output Naming is Unified Expressions or Both. Custom mappings that target these names are generated regardless of this setting")]
         public bool generateUnifiedExpressionsOnlyShapes = false;
 
+        [Tooltip("Intensity of the pupil constriction. EyeConstrictLeft/Right made by auto mapping are generated at this ratio of the source shape (0.5 = 50%), so the pupils do not shrink too far when the tracker value reaches its maximum. Custom mappings and existing blend shapes are not affected")]
+        [Range(0f, 1f)]
+        public float pupilConstrictIntensity = 1.0f;
+
+        [Tooltip("Intensity of the pupil dilation. EyeDilationLeft/Right made by auto mapping are generated at this ratio of the source shape (0.5 = 50%), so the pupils do not grow too far when the tracker value reaches its maximum. Custom mappings and existing blend shapes are not affected")]
+        [Range(0f, 1f)]
+        public float pupilDilationIntensity = 1.0f;
+
         [Tooltip("Write a Blendshapes Set for VRChat's native face tracking into the Avatar Descriptor at build time, mapping each tracking key to the generated blend shapes, and register the target mesh as a face tracking mesh. Requires a VRChat SDK with native face tracking; on older SDKs nothing is written")]
         public bool writeFaceTrackingBlendshapesSet = false;
 

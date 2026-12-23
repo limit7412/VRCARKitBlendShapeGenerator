@@ -121,6 +121,18 @@ msgstr "ARKitに対応する形が無いUnified Expressionsのキー（瞳孔、
 msgid "inspector.generate_ue_only.note"
 msgstr "瞳の縮小・拡大のシェイプキー（瞳小、瞳大 など）があれば、EyeConstrictとEyeDilationを左右に分けて生成します。\n「口の手続き的生成」がオンなら、JawBackward、LipSuckCorner、MouthUpperDeepen、MouthTightenerも生成します。\n舌を出すシェイプキー（tongueOutの生成元、または既存のtongueOut / TongueOut）があれば、舌の向きと形のキー（TongueUp、TongueRoll など11個）も同じ設定で生成します。\nキー名と大文字小文字だけが違うBlendShapeがメッシュにあるキーは、それをBlendshapes Setへ割り当て、重ねて生成しません。\n残りのキー（鼻、頬、喉など）は自動では生成しません。カスタムマッピングで生成先に指定してください。"
 
+msgid "prop.pupil_constrict_intensity"
+msgstr "瞳孔の縮小の強さ"
+
+msgid "prop.pupil_constrict_intensity.tooltip"
+msgstr "瞳孔が最も縮んだときの縮み具合。自動マッピングで作るEyeConstrictを、元のシェイプキーに対するこの割合（0.5なら50%）で生成します。トラッカーの値が最大になっても瞳が小さくなりすぎません。「UE専用シェイプキーを追加で生成する」が働いているときだけ使われます。カスタムマッピングと既存のシェイプキーには掛かりません。"
+
+msgid "prop.pupil_dilation_intensity"
+msgstr "瞳孔の拡大の強さ"
+
+msgid "prop.pupil_dilation_intensity.tooltip"
+msgstr "瞳孔が最も開いたときの開き具合。自動マッピングで作るEyeDilationを、元のシェイプキーに対するこの割合（0.5なら50%）で生成します。トラッカーの値が最大になっても瞳が大きくなりすぎません。「UE専用シェイプキーを追加で生成する」が働いているときだけ使われます。カスタムマッピングと既存のシェイプキーには掛かりません。"
+
 msgid "enum.naming.arkit"
 msgstr "ARKit"
 
@@ -370,6 +382,18 @@ msgstr "半目"
 
 msgid "preview.expression.wink_left"
 msgstr "左ウィンク"
+
+msgid "preview.expression.pupil_constrict"
+msgstr "瞳孔縮小"
+
+msgid "preview.expression.pupil_dilation"
+msgstr "瞳孔拡大"
+
+msgid "preview.expression.bright_place"
+msgstr "明るい場所"
+
+msgid "preview.expression.dark_place"
+msgstr "暗い場所"
 
 msgid "preview.expression.smile"
 msgstr "微笑み"

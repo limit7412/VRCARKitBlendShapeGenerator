@@ -10,7 +10,10 @@ namespace ARKitBlendShapeGenerator.Domain
         /// <summary>表示名の翻訳キーに使う識別子（preview.expression.{Key}）</summary>
         public readonly string Key;
 
-        /// <summary>ARKit名ごとの値（0〜1）。左右のあるキーは左右とも展開済み</summary>
+        /// <summary>
+        /// ARKit名ごとの値（0〜1）。左右のあるキーは左右とも展開済み。
+        /// ARKitに対応する形が無いUnified Expressionsのキーは、キー名そのもので持つ
+        /// </summary>
         public readonly IReadOnlyList<KeyValuePair<string, float>> Weights;
 
         public PreviewTestExpression(string key, IReadOnlyList<KeyValuePair<string, float>> weights)
@@ -41,6 +44,28 @@ namespace ARKitBlendShapeGenerator.Domain
             Define("half_blink", ("eyeBlink", 0.5f)),
             Define("wink_left",
                 ("eyeBlinkLeft", 1.0f), ("mouthSmileLeft", 0.6f), ("cheekSquintLeft", 0.6f), ("eyeSquintRight", 0.2f)),
+
+            // === 瞳孔 ===
+            // 瞳孔のキーはARKit名を持たず、Unified Expressionsのキー名でだけ生成される。
+            // 縮小と拡大は逆向きの動きなので、強さを別々に確かめられるよう表情を分ける
+            Define("pupil_constrict",
+                (UnifiedExpressionsOnlyTable.PupilConstrictLeft, 1.0f),
+                (UnifiedExpressionsOnlyTable.PupilConstrictRight, 1.0f)),
+            Define("pupil_dilation",
+                (UnifiedExpressionsOnlyTable.PupilDilationLeft, 1.0f),
+                (UnifiedExpressionsOnlyTable.PupilDilationRight, 1.0f)),
+
+            // 瞳孔は単独では動かず、明るさに応じたまぶたの動きと重なって見える。
+            // 明るい場所では目を細め、暗い場所ではわずかに見開く想定で、まぶたのキーを同時に入れる。
+            // 瞳孔を最大にしていないのは、上の2つが上限の確認用で、こちらは普段の見え方の確認用だから
+            Define("bright_place",
+                (UnifiedExpressionsOnlyTable.PupilConstrictLeft, 0.8f),
+                (UnifiedExpressionsOnlyTable.PupilConstrictRight, 0.8f),
+                ("eyeSquint", 0.3f)),
+            Define("dark_place",
+                (UnifiedExpressionsOnlyTable.PupilDilationLeft, 0.8f),
+                (UnifiedExpressionsOnlyTable.PupilDilationRight, 0.8f),
+                ("eyeWide", 0.2f)),
 
             // === 笑顔 ===
             Define("smile", ("mouthSmile", 0.5f), ("cheekSquint", 0.3f), ("eyeSquint", 0.3f)),
@@ -93,6 +118,40 @@ namespace ARKitBlendShapeGenerator.Domain
         };
 
         public static IReadOnlyList<PreviewTestExpression> GetAll() => Expressions;
+
+        /// <summary>
+        /// 入れる先の体系で、表情が値を入れられるシェイプキー名を選ぶ。
+        ///
+        /// ARKitに対応する形が無いUnified Expressionsのキー（瞳孔など）は、一覧ではUnified Expressionsの
+        /// 区分に入るが、名前が1つしか無い。入れる先がARKitでも二重に掛かることは無いので、対象に含める。
+        /// 含めないと、出力名が「両方」で入れる先がARKitのときに、瞳孔の表情だけ動かなくなる
+        /// </summary>
+        public static HashSet<string> SelectAvailableNames(
+            PreviewShapeGroup group,
+            ICollection<string> arkitNames,
+            ICollection<string> unifiedExpressionsNames)
+        {
+            if (group == PreviewShapeGroup.UnifiedExpressions)
+            {
+                return unifiedExpressionsNames != null
+                    ? new HashSet<string>(unifiedExpressionsNames)
+                    : new HashSet<string>();
+            }
+
+            var result = arkitNames != null ? new HashSet<string>(arkitNames) : new HashSet<string>();
+            if (unifiedExpressionsNames != null)
+            {
+                foreach (var name in unifiedExpressionsNames)
+                {
+                    if (UnifiedExpressionsOnlyTable.Contains(name))
+                    {
+                        result.Add(name);
+                    }
+                }
+            }
+
+            return result;
+        }
 
         /// <summary>
         /// 表情を、指定した名前の体系のシェイプキー名ごとの値へ展開する。

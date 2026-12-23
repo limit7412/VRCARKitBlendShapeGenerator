@@ -17,6 +17,7 @@
 | **Mouth Open Limit** | 口の開きの上限（0.1〜1）。自動マッピングで作る jawOpen を、元のシェイプキーに対するこの割合で生成する。トラッカーの値が最大になっても口が開きすぎない。v2 の mouthClose も同じ割合になる。カスタムマッピングと既存のシェイプキーには掛からない。新しく追加したコンポーネントは 0.8（80%）、更新前からあるコンポーネントは 1 のまま |
 | **Output Naming** | 生成するBlendShapeの名前の体系（デフォルト: ARKit）。Unified Expressionsと両方はVRChatのネイティブフェイストラッキング向けの選択肢で、[出力名の種別](blendshapes.md#出力名の種別)を参照 |
 | **Also Generate UE-Only Blend Shapes** | ARKitに対応する形が無いUnified ExpressionsのキーのBlendShape を追加で生成する（デフォルト: 無効）。Output NamingがUnified Expressionsまたは両方のときだけ働く。[UE専用シェイプキー](blendshapes.md#ue専用シェイプキー)を参照 |
+| **Pupil Constrict Intensity** / **Pupil Dilation Intensity** | 瞳孔の縮小と拡大の強さ（どちらも0〜1、デフォルト: 1）。自動マッピングで作る `EyeConstrict` と `EyeDilation` を、元のシェイプキーに対するこの割合で生成する。トラッカーの値が最大になっても瞳孔が動きすぎない。Also Generate UE-Only Blend Shapes が働いているときだけ使われる。カスタムマッピングと既存のシェイプキーには掛からない。[瞳孔の強さ](blendshapes.md#瞳孔の強さ)を参照 |
 | **Write Native FT Blendshapes Set** | ビルド時に、VRChatのネイティブフェイストラッキング用のBlendshapes SetをAvatar Descriptorへ書き込む（デフォルト: 無効）。[ネイティブフェイストラッキングのBlendshapes Set（実験的）](native-face-tracking.md)を参照 |
 | **Enable Procedural Mouth Shapes** | 既存シェイプキーから生成できない口周りのBlendShapeを頂点移動で自動生成する（デフォルト: 無効） |
 | **Procedural Mouth Intensity** | 手続き的生成の変形量係数（0.1〜2.0） |
@@ -59,6 +60,9 @@ NDMFのプレビュー機能を使用して、生成結果をリアルタイム�
 「テスト用の表情」は、複数のキーへ同時に値を入れます。
 フェイストラッキングでは笑顔で口角、頬、目が同時に動くので、スライダーを1本ずつ動かすだけでは、同時に入ったときの破綻（目が閉じすぎる、口が開きすぎる、眉が傾く）が見つかりません。
 笑顔、発話、感情などの出やすい組み合わせに加えて、口まわりのキーをすべて入れる上限の確認用の項目があります。
+「瞳孔縮小」と「瞳孔拡大」は瞳孔のキーだけを左右同時に最大まで動かす項目で、Pupil Constrict Intensity と Pupil Dilation Intensity の上限を決めるときに使います。
+「明るい場所」と「暗い場所」は、瞳孔のキーにまぶたの動きを重ねた項目です。明るい場所では瞳孔を縮めて目を細め（`eyeSquint`）、暗い場所では瞳孔を開いてわずかに見開きます（`eyeWide`）。瞳孔はまぶたの開き具合で見える範囲が変わるので、決めた強さが普段の見え方として自然かをこちらで確かめます。
+瞳孔のキーには Unified Expressions名しか無いので、「入れる先」がどちらでも同じシェイプキーに入ります。
 「テスト用の表情」のスライダーは表情の強さで、ほかのスライダーと同じ一覧に並びます。最大にしたときに入る値は表情名のツールチップで確認できます。
 複数の表情を同時に動かすと、同じキーの値は足し合わされます（1で頭打ち）。表情が触らないキーに個別のスライダーで入れた値は、そのまま残ります。
 ARKit名と Unified Expressions名の両方があるときは「入れる先」でどちらに入れるかを選びます（両方へ入れると同じ形が二重に掛かるため）。

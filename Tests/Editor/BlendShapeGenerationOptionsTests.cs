@@ -41,6 +41,8 @@ namespace ARKitBlendShapeGenerator.Tests
             component.proceduralMouthIntensity = 1.4f;
             component.outputNaming = BlendShapeNaming.Both;
             component.mouthOpenLimit = 0.6f;
+            component.pupilConstrictIntensity = 0.4f;
+            component.pupilDilationIntensity = 0.7f;
             component.debugMode = true;
 
             var options = BlendShapeGenerationOptions.FromComponent(component);
@@ -53,6 +55,8 @@ namespace ARKitBlendShapeGenerator.Tests
             Assert.That(options.EnableProceduralMouthShapes, Is.True);
             Assert.That(options.ProceduralMouthIntensity, Is.EqualTo(1.4f));
             Assert.That(options.MouthOpenLimit, Is.EqualTo(0.6f));
+            Assert.That(options.PupilConstrictIntensity, Is.EqualTo(0.4f));
+            Assert.That(options.PupilDilationIntensity, Is.EqualTo(0.7f));
             Assert.That(options.Debug, Is.True);
         }
 

@@ -64,9 +64,11 @@ namespace ARKitBlendShapeGenerator.Tests
         }
 
         [Test]
-        public void Expressions_HaveUniqueKeys_AndOnlyKnownArkitNamesWithinRange()
+        public void Expressions_HaveUniqueKeys_AndOnlyKnownNamesWithinRange()
         {
+            // 瞳孔のようにARKit名を持たないキーは、Unified Expressionsのキー名で定義する
             var known = new HashSet<string>(ARKitBlendShapeNames.GetAll());
+            known.UnionWith(UnifiedExpressionsOnlyBlendShapeNames.GetAll());
             var expressions = PreviewTestExpressions.GetAll();
 
             Assert.That(expressions.Select(expression => expression.Key).Distinct().Count(), Is.EqualTo(expressions.Count));
@@ -100,6 +102,83 @@ namespace ARKitBlendShapeGenerator.Tests
 
             Assert.That(names, Does.Contain("eyeBlinkLeft"));
             Assert.That(names, Does.Not.Contain("eyeBlinkRight"));
+        }
+
+        [TestCase("ARKit")]
+        [TestCase("UnifiedExpressions")]
+        public void Resolve_PupilExpression_UsesTheKeyNameInEitherGroup(string groupName)
+        {
+            // 瞳孔のキーには名前が1つしか無いので、入れる先がどちらでも同じシェイプキーへ入る
+            var group = (PreviewShapeGroup)System.Enum.Parse(typeof(PreviewShapeGroup), groupName);
+            var missing = new List<string>();
+            var weights = PreviewTestExpressions.Resolve(
+                Find("pupil_constrict"),
+                group,
+                new HashSet<string> { "EyeConstrictLeft", "EyeConstrictRight", "EyeDilationLeft" },
+                missing);
+
+            Assert.That(weights.Keys, Is.EquivalentTo(new[] { "EyeConstrictLeft", "EyeConstrictRight" }));
+            Assert.That(missing, Is.Empty);
+        }
+
+        [Test]
+        public void SelectAvailableNames_Arkit_IncludesUnifiedExpressionsOnlyKeys()
+        {
+            // 出力名が「両方」のとき。瞳孔のキーはUnified Expressionsの区分にしか無いが、ARKitへ入れるときも動かす
+            var arkit = new HashSet<string> { "eyeSquintLeft", "eyeSquintRight" };
+            var unified = new HashSet<string>
+            {
+                "EyeSquintLeft", "EyeSquintRight", "EyeConstrictLeft", "EyeConstrictRight",
+            };
+
+            var available = PreviewTestExpressions.SelectAvailableNames(PreviewShapeGroup.ARKit, arkit, unified);
+            var weights = PreviewTestExpressions.Resolve(Find("bright_place"), PreviewShapeGroup.ARKit, available);
+
+            Assert.That(
+                weights.Keys,
+                Is.EquivalentTo(new[] { "EyeConstrictLeft", "EyeConstrictRight", "eyeSquintLeft", "eyeSquintRight" }));
+        }
+
+        [Test]
+        public void SelectAvailableNames_UnifiedExpressions_ReturnsOnlyUnifiedExpressionsNames()
+        {
+            var available = PreviewTestExpressions.SelectAvailableNames(
+                PreviewShapeGroup.UnifiedExpressions,
+                new HashSet<string> { "eyeSquintLeft" },
+                new HashSet<string> { "EyeSquintLeft", "EyeConstrictLeft" });
+
+            Assert.That(available, Is.EquivalentTo(new[] { "EyeSquintLeft", "EyeConstrictLeft" }));
+        }
+
+        [Test]
+        public void Resolve_BrightPlace_CombinesPupilKeysWithConvertedEyelidKeys()
+        {
+            // 瞳孔のキーはキー名のまま、まぶたのキーは入れる先の体系の名前へ変換して入れる
+            var weights = PreviewTestExpressions.Resolve(
+                Find("bright_place"),
+                PreviewShapeGroup.UnifiedExpressions,
+                new HashSet<string>
+                {
+                    "EyeConstrictLeft", "EyeConstrictRight", "EyeSquintLeft", "EyeSquintRight", "eyeSquintLeft",
+                });
+
+            Assert.That(
+                weights.Keys,
+                Is.EquivalentTo(new[] { "EyeConstrictLeft", "EyeConstrictRight", "EyeSquintLeft", "EyeSquintRight" }));
+            Assert.That(weights["EyeConstrictLeft"], Is.EqualTo(0.8f));
+            Assert.That(weights["EyeSquintLeft"], Is.EqualTo(0.3f));
+        }
+
+        [Test]
+        public void Expressions_BrightAndDarkPlace_MoveThePupilsInOppositeDirections()
+        {
+            var bright = Find("bright_place").Weights.Select(pair => pair.Key).ToArray();
+            var dark = Find("dark_place").Weights.Select(pair => pair.Key).ToArray();
+
+            Assert.That(bright, Does.Contain("EyeConstrictLeft"));
+            Assert.That(bright, Does.Not.Contain("EyeDilationLeft"));
+            Assert.That(dark, Does.Contain("EyeDilationLeft"));
+            Assert.That(dark, Does.Not.Contain("EyeConstrictLeft"));
         }
 
         [Test]

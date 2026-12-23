@@ -175,6 +175,79 @@ namespace ARKitBlendShapeGenerator.Tests
             Assert.That(right[1], Is.EqualTo(Vector3.up));
         }
 
+        [Test]
+        public void Generate_ScalesPupilShapes_ByTheirOwnIntensity()
+        {
+            // 縮小と拡大は別々の強さを持ち、全体の強度と掛け合わせる
+            var source = MouthMesh()
+                .AddShape("瞳小", UniformDeltas(Vector3.up))
+                .AddShape("瞳大", UniformDeltas(Vector3.down));
+            var target = MouthMesh()
+                .AddShape("瞳小", UniformDeltas(Vector3.up))
+                .AddShape("瞳大", UniformDeltas(Vector3.down));
+            var options = CreateOptions(BlendShapeNaming.UnifiedExpressions, procedural: false);
+            options.IntensityMultiplier = 0.5f;
+            options.PupilConstrictIntensity = 0.4f;
+            options.PupilDilationIntensity = 0.8f;
+
+            BlendShapeGenerationEngine.Generate(
+                source, target, null, UnifiedExpressionsOnlyTable.GetMappings(), options, null);
+
+            AssertDelta(target, "EyeConstrictLeft", 0, Vector3.up * 0.2f);
+            AssertDelta(target, "EyeConstrictRight", 1, Vector3.up * 0.2f);
+            AssertDelta(target, "EyeDilationLeft", 0, Vector3.down * 0.4f);
+            AssertDelta(target, "EyeDilationRight", 1, Vector3.down * 0.4f);
+        }
+
+        [Test]
+        public void Generate_PupilIntensity_DoesNotScaleOtherShapes()
+        {
+            var source = MouthMesh().AddShape("まばたき", UniformDeltas(Vector3.up));
+            var target = MouthMesh().AddShape("まばたき", UniformDeltas(Vector3.up));
+            var options = CreateOptions(BlendShapeNaming.UnifiedExpressions, procedural: false);
+            options.PupilConstrictIntensity = 0.4f;
+            options.PupilDilationIntensity = 0.4f;
+
+            BlendShapeGenerationEngine.Generate(
+                source,
+                target,
+                null,
+                UnifiedExpressionsOnlyTable.GetAutoMappings(BlendShapeNaming.UnifiedExpressions, true),
+                options,
+                null);
+
+            AssertDelta(target, "EyeClosedLeft", 0, Vector3.up);
+        }
+
+        [Test]
+        public void Generate_PupilIntensity_DoesNotScaleCustomMappedPupilShape()
+        {
+            // カスタムマッピングは利用者が重みを決めた形なので、強さを掛けない
+            var source = MouthMesh().AddShape("custom", UniformDeltas(Vector3.up));
+            var target = MouthMesh().AddShape("custom", UniformDeltas(Vector3.up));
+            var options = CreateOptions(BlendShapeNaming.UnifiedExpressions, procedural: false);
+            options.PupilConstrictIntensity = 0.4f;
+
+            BlendShapeGenerationEngine.Generate(
+                source,
+                target,
+                CustomMapping("EyeConstrictLeft", "custom"),
+                UnifiedExpressionsOnlyTable.GetMappings(),
+                options,
+                null);
+
+            AssertDelta(target, "EyeConstrictLeft", 0, Vector3.up);
+        }
+
+        private static void AssertDelta(FakeMeshRepository mesh, string shapeName, int vertexIndex, Vector3 expected)
+        {
+            var shape = mesh.FindShape(shapeName);
+            Assert.That(shape, Is.Not.Null, shapeName);
+
+            var actual = shape.Frames[0].DeltaVertices[vertexIndex];
+            Assert.That(Vector3.Distance(actual, expected), Is.LessThan(1e-5f), $"{shapeName}: {actual}");
+        }
+
         [TestCase(BlendShapeNaming.ARKit, true)]
         [TestCase(BlendShapeNaming.UnifiedExpressions, false)]
         [TestCase(BlendShapeNaming.Both, false)]

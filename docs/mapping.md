@@ -192,8 +192,8 @@ Kx VRC NativeFT Managerが、本ツールのコンポーネントを付けてい
 
 | キー | 生成方法 | 内容 |
 |---|---|---|
-| EyeConstrictLeft / Right | 自動マッピング | `瞳小`、`瞳孔小`、`瞳縮小`、`pupil_small`、`Pupil_Small`、`PupilSmall` のうち最初に見つかったものを左右に分割する |
-| EyeDilationLeft / Right | 自動マッピング | `瞳大`、`瞳孔大`、`瞳拡大`、`pupil_big`、`pupil_large`、`Pupil_Big`、`PupilBig` のうち最初に見つかったものを左右に分割する |
+| EyeConstrictLeft / Right | 自動マッピング | `瞳小`、`瞳孔小`、`瞳縮小`、`pupil_small`、`Pupil_Small`、`PupilSmall` のうち最初に見つかったものを左右に分割する。`Pupil Constrict Intensity` を掛ける |
+| EyeDilationLeft / Right | 自動マッピング | `瞳大`、`瞳孔大`、`瞳拡大`、`pupil_big`、`pupil_large`、`Pupil_Big`、`PupilBig` のうち最初に見つかったものを左右に分割する。`Pupil Dilation Intensity` を掛ける |
 | JawBackward | 手続き的生成 | 下唇側を後方へ動かす（`jawForward` の逆向き） |
 | LipSuckCornerLeft / Right | 手続き的生成 | 口角を口の中心へ寄せ、奥へ引く |
 | MouthUpperDeepenLeft / Right | 手続き的生成 | 上唇側を奥へ押し込む |
