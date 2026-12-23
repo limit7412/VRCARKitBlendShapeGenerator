@@ -10,7 +10,10 @@ namespace ARKitBlendShapeGenerator.Domain
         /// <summary>表示名の翻訳キーに使う識別子（preview.expression.{Key}）</summary>
         public readonly string Key;
 
-        /// <summary>ARKit名ごとの値（0〜1）。左右のあるキーは左右とも展開済み</summary>
+        /// <summary>
+        /// ARKit名ごとの値（0〜1）。左右のあるキーは左右とも展開済み。
+        /// ARKitに対応する形が無いUnified Expressionsのキーは、キー名そのもので持つ
+        /// </summary>
         public readonly IReadOnlyList<KeyValuePair<string, float>> Weights;
 
         public PreviewTestExpression(string key, IReadOnlyList<KeyValuePair<string, float>> weights)
@@ -41,6 +44,16 @@ namespace ARKitBlendShapeGenerator.Domain
             Define("half_blink", ("eyeBlink", 0.5f)),
             Define("wink_left",
                 ("eyeBlinkLeft", 1.0f), ("mouthSmileLeft", 0.6f), ("cheekSquintLeft", 0.6f), ("eyeSquintRight", 0.2f)),
+
+            // === 瞳孔 ===
+            // 瞳孔のキーはARKit名を持たず、Unified Expressionsのキー名でだけ生成される。
+            // 縮小と拡大は逆向きの動きなので、強さを別々に確かめられるよう表情を分ける
+            Define("pupil_constrict",
+                (UnifiedExpressionsOnlyTable.PupilConstrictLeft, 1.0f),
+                (UnifiedExpressionsOnlyTable.PupilConstrictRight, 1.0f)),
+            Define("pupil_dilation",
+                (UnifiedExpressionsOnlyTable.PupilDilationLeft, 1.0f),
+                (UnifiedExpressionsOnlyTable.PupilDilationRight, 1.0f)),
 
             // === 笑顔 ===
             Define("smile", ("mouthSmile", 0.5f), ("cheekSquint", 0.3f), ("eyeSquint", 0.3f)),

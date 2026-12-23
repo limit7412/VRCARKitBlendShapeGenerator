@@ -42,19 +42,31 @@ namespace ARKitBlendShapeGenerator.Domain
         {
             return new List<ARKitMapping>
             {
-                new ARKitMapping("EyeConstrictLeft", new List<SourceMapping> {
+                new ARKitMapping(PupilConstrictLeft, new List<SourceMapping> {
                     new SourceMapping(1.0f, PupilConstrictSources),
                 }, BlendShapeSide.LeftOnly),
-                new ARKitMapping("EyeConstrictRight", new List<SourceMapping> {
+                new ARKitMapping(PupilConstrictRight, new List<SourceMapping> {
                     new SourceMapping(1.0f, PupilConstrictSources),
                 }, BlendShapeSide.RightOnly),
-                new ARKitMapping("EyeDilationLeft", new List<SourceMapping> {
+                new ARKitMapping(PupilDilationLeft, new List<SourceMapping> {
                     new SourceMapping(1.0f, PupilDilationSources),
                 }, BlendShapeSide.LeftOnly),
-                new ARKitMapping("EyeDilationRight", new List<SourceMapping> {
+                new ARKitMapping(PupilDilationRight, new List<SourceMapping> {
                     new SourceMapping(1.0f, PupilDilationSources),
                 }, BlendShapeSide.RightOnly),
             };
+        }
+
+        /// <summary>瞳孔の縮小のキー名か（綴りの完全一致）</summary>
+        public static bool IsPupilConstrictName(string name)
+        {
+            return name == PupilConstrictLeft || name == PupilConstrictRight;
+        }
+
+        /// <summary>瞳孔の拡大のキー名か（綴りの完全一致）</summary>
+        public static bool IsPupilDilationName(string name)
+        {
+            return name == PupilDilationLeft || name == PupilDilationRight;
         }
 
         /// <summary>
@@ -71,6 +83,11 @@ namespace ARKitBlendShapeGenerator.Domain
 
             return mappings;
         }
+
+        internal const string PupilConstrictLeft = "EyeConstrictLeft";
+        internal const string PupilConstrictRight = "EyeConstrictRight";
+        internal const string PupilDilationLeft = "EyeDilationLeft";
+        internal const string PupilDilationRight = "EyeDilationRight";
 
         private static readonly string[] PupilConstrictSources =
         {

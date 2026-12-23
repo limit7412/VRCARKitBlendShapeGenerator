@@ -300,6 +300,8 @@ namespace ARKitBlendShapeGenerator.Handler
                         c => c.generateUnifiedExpressionsOnlyShapes),
                     MappingVersion = context.Observe(component, c => c.mappingVersion),
                     MouthOpenLimit = context.Observe(component, c => c.mouthOpenLimit),
+                    PupilConstrictIntensity = context.Observe(component, c => c.pupilConstrictIntensity),
+                    PupilDilationIntensity = context.Observe(component, c => c.pupilDilationIntensity),
                     MouthCancellationSignature = PreviewSettingsSnapshot.BuildMouthCancellationSignature(
                         component.mouthCancellationSources,
                         component.mouthCancellationTargets),

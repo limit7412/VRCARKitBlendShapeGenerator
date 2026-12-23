@@ -65,3 +65,18 @@ Create them from shape keys you have by specifying the key name as the target of
 
 UE-only keys specified in custom mappings are generated even when this setting is off and even when Output Naming is ARKit. They take precedence over automatic mapping and procedural generation of the same key.
 UE-only keys have no ARKit name, so only one BlendShape per key is generated even with "Both".
+
+### Pupil intensity
+
+A shape key that shrinks or enlarges the pupils is the largest shape the avatar's author chose by eye.
+Automatic mapping turns this shape into `EyeConstrict` and `EyeDilation` as is, so when the tracker value reaches its maximum, the pupils move as far as the source shape key does.
+Driven by face tracking, this movement can look too large.
+
+`Pupil Constrict Intensity` and `Pupil Dilation Intensity` weaken these two directions separately.
+The value is a ratio of the source shape key: 0.5 generates half the deformation. It is multiplied with `Intensity Multiplier`.
+Both default to 1, so the generated result does not change until you change the setting. 0 generates a BlendShape with no deformation, which keeps the key and stops only the movement.
+
+Only the four keys made by automatic mapping are scaled.
+A custom mapping that targets `EyeConstrictLeft` and so on is a shape whose weights you chose, so the intensity is not applied to it. BlendShapes already on the mesh are not changed either.
+
+You can settle on the values while checking "Pupil constrict" and "Pupil dilation" under "Test Expressions" in the preview (see [Usage](usage.en.md)).

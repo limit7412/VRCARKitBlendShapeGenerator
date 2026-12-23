@@ -823,9 +823,25 @@ namespace ARKitBlendShapeGenerator.Presentation
             {
                 EditorGUILayout.PropertyField(generateUeOnlyProperty, G("prop.generate_ue_only"));
             }
-            if (generateUeOnlyProperty.boolValue && namingProperty.enumValueIndex != (int)BlendShapeNaming.ARKit)
+            bool generatesUeOnly = generateUeOnlyProperty.boolValue
+                && namingProperty.enumValueIndex != (int)BlendShapeNaming.ARKit;
+            if (generatesUeOnly)
             {
                 DrawHelpBox(S("inspector.generate_ue_only.note"), MessageType.Info);
+            }
+
+            // 瞳孔の強さは、瞳孔のキーを自動マッピングで生成するときだけ働く。口の手続き的生成の強度と同じく、
+            // 働かないあいだも値を保ったままグレーアウトして、設定があることは見えるようにする
+            using (new EditorGUI.DisabledScope(!generatesUeOnly))
+            {
+                EditorGUI.indentLevel++;
+                EditorGUILayout.PropertyField(
+                    serializedObject.FindProperty("pupilConstrictIntensity"),
+                    G("prop.pupil_constrict_intensity"));
+                EditorGUILayout.PropertyField(
+                    serializedObject.FindProperty("pupilDilationIntensity"),
+                    G("prop.pupil_dilation_intensity"));
+                EditorGUI.indentLevel--;
             }
 
             var writeSetProperty = serializedObject.FindProperty("writeFaceTrackingBlendshapesSet");

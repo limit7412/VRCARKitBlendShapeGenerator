@@ -21,6 +21,8 @@ namespace ARKitBlendShapeGenerator.Tests
                 ProceduralMouthIntensity = 1.0f,
                 MouthCancellationStrength = 1.0f,
                 MouthOpenLimit = 1.0f,
+                PupilConstrictIntensity = 1.0f,
+                PupilDilationIntensity = 1.0f,
                 EnableLeftRightSplit = true,
                 OverwriteExisting = false,
                 EnableProceduralMouthShapes = false,
@@ -53,6 +55,8 @@ namespace ARKitBlendShapeGenerator.Tests
         [TestCase("ProceduralMouthIntensity")]
         [TestCase("MouthCancellationStrength")]
         [TestCase("MouthOpenLimit")]
+        [TestCase("PupilConstrictIntensity")]
+        [TestCase("PupilDilationIntensity")]
         public void CompareWith_ReturnsContinuous_WhenOnlyASliderValueChanged(string changedField)
         {
             var current = CreateSnapshot();
@@ -72,6 +76,12 @@ namespace ARKitBlendShapeGenerator.Tests
                     break;
                 case "MouthOpenLimit":
                     current.MouthOpenLimit -= 0.1f;
+                    break;
+                case "PupilConstrictIntensity":
+                    current.PupilConstrictIntensity -= 0.1f;
+                    break;
+                case "PupilDilationIntensity":
+                    current.PupilDilationIntensity -= 0.1f;
                     break;
             }
 

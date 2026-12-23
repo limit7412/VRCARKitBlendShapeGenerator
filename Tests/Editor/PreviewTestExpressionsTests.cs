@@ -64,9 +64,11 @@ namespace ARKitBlendShapeGenerator.Tests
         }
 
         [Test]
-        public void Expressions_HaveUniqueKeys_AndOnlyKnownArkitNamesWithinRange()
+        public void Expressions_HaveUniqueKeys_AndOnlyKnownNamesWithinRange()
         {
+            // 瞳孔のようにARKit名を持たないキーは、Unified Expressionsのキー名で定義する
             var known = new HashSet<string>(ARKitBlendShapeNames.GetAll());
+            known.UnionWith(UnifiedExpressionsOnlyBlendShapeNames.GetAll());
             var expressions = PreviewTestExpressions.GetAll();
 
             Assert.That(expressions.Select(expression => expression.Key).Distinct().Count(), Is.EqualTo(expressions.Count));
@@ -100,6 +102,23 @@ namespace ARKitBlendShapeGenerator.Tests
 
             Assert.That(names, Does.Contain("eyeBlinkLeft"));
             Assert.That(names, Does.Not.Contain("eyeBlinkRight"));
+        }
+
+        [TestCase("ARKit")]
+        [TestCase("UnifiedExpressions")]
+        public void Resolve_PupilExpression_UsesTheKeyNameInEitherGroup(string groupName)
+        {
+            // 瞳孔のキーには名前が1つしか無いので、入れる先がどちらでも同じシェイプキーへ入る
+            var group = (PreviewShapeGroup)System.Enum.Parse(typeof(PreviewShapeGroup), groupName);
+            var missing = new List<string>();
+            var weights = PreviewTestExpressions.Resolve(
+                Find("pupil_constrict"),
+                group,
+                new HashSet<string> { "EyeConstrictLeft", "EyeConstrictRight", "EyeDilationLeft" },
+                missing);
+
+            Assert.That(weights.Keys, Is.EquivalentTo(new[] { "EyeConstrictLeft", "EyeConstrictRight" }));
+            Assert.That(missing, Is.Empty);
         }
 
         [Test]

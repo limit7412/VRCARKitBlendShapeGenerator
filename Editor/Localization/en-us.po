@@ -121,6 +121,18 @@ msgstr "Additionally generate blend shapes for the Unified Expressions keys that
 msgid "inspector.generate_ue_only.note"
 msgstr "When the mesh has pupil shrink/enlarge shape keys (瞳小, 瞳大 and so on), EyeConstrict and EyeDilation are generated, split into left and right.\nWhen Procedural Mouth Generation is on, JawBackward, LipSuckCorner, MouthUpperDeepen and MouthTightener are generated as well.\nWhen the mesh also has a tongue-out shape key (the source of tongueOut, or an existing tongueOut / TongueOut), the 11 tongue direction and shape keys (TongueUp, TongueRoll and so on) are generated under the same setting.\nA key that already has a blend shape on the mesh differing only in letter case is assigned to the Blendshapes Set as is, and is not generated again.\nThe remaining keys (nose, cheek, throat and so on) are not generated automatically. Target them from a custom mapping."
 
+msgid "prop.pupil_constrict_intensity"
+msgstr "Pupil Constrict Intensity"
+
+msgid "prop.pupil_constrict_intensity.tooltip"
+msgstr "How far the pupils shrink at their smallest. EyeConstrict made by auto mapping is generated at this ratio of the source shape key (0.5 = 50%), so the pupils do not shrink too far when the tracker value reaches its maximum. Only used while Also Generate UE-Only Blend Shapes takes effect. Custom mappings and existing shape keys are not affected."
+
+msgid "prop.pupil_dilation_intensity"
+msgstr "Pupil Dilation Intensity"
+
+msgid "prop.pupil_dilation_intensity.tooltip"
+msgstr "How far the pupils open at their largest. EyeDilation made by auto mapping is generated at this ratio of the source shape key (0.5 = 50%), so the pupils do not grow too far when the tracker value reaches its maximum. Only used while Also Generate UE-Only Blend Shapes takes effect. Custom mappings and existing shape keys are not affected."
+
 msgid "enum.naming.arkit"
 msgstr "ARKit"
 
@@ -370,6 +382,12 @@ msgstr "Half Blink"
 
 msgid "preview.expression.wink_left"
 msgstr "Left Wink"
+
+msgid "preview.expression.pupil_constrict"
+msgstr "Pupil constrict"
+
+msgid "preview.expression.pupil_dilation"
+msgstr "Pupil dilation"
 
 msgid "preview.expression.smile"
 msgstr "Smile"

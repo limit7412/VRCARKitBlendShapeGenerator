@@ -50,6 +50,40 @@ namespace ARKitBlendShapeGenerator.Domain
         /// <summary>口の開きの上限を掛けるARKit名</summary>
         internal const string MouthOpenLimitTargetName = "jawOpen";
 
+        /// <summary>
+        /// 瞳孔の縮小の強さ（0〜1）。自動マッピングで作るEyeConstrictLeft / Rightに掛ける。
+        /// 元のシェイプキーは作者が見た目で決めた最大の形で、トラッカーの値が最大のときにそのまま出ると
+        /// 動きが大きすぎることがある。掛けない対象は口の開きの上限と同じ
+        /// </summary>
+        public float PupilConstrictIntensity { get; set; } = 1.0f;
+
+        /// <summary>瞳孔の拡大の強さ（0〜1）。自動マッピングで作るEyeDilationLeft / Rightに掛ける</summary>
+        public float PupilDilationIntensity { get; set; } = 1.0f;
+
+        /// <summary>
+        /// 自動マッピングで作るシェイプキーに、全体の強度とは別に掛ける倍率。
+        /// 個別の設定を持たない名前は1を返す
+        /// </summary>
+        internal float GetAutoMappingScale(string name)
+        {
+            if (name == MouthOpenLimitTargetName)
+            {
+                return MouthOpenLimit;
+            }
+
+            if (UnifiedExpressionsOnlyTable.IsPupilConstrictName(name))
+            {
+                return PupilConstrictIntensity;
+            }
+
+            if (UnifiedExpressionsOnlyTable.IsPupilDilationName(name))
+            {
+                return PupilDilationIntensity;
+            }
+
+            return 1.0f;
+        }
+
         public bool Debug { get; set; }
 
         /// <summary>
@@ -78,6 +112,8 @@ namespace ARKitBlendShapeGenerator.Domain
                 EnableProceduralUnifiedExpressionsOnlyShapes = component.enableProceduralMouthShapes,
                 MappingVersion = component.mappingVersion,
                 MouthOpenLimit = Mathf.Clamp01(component.mouthOpenLimit),
+                PupilConstrictIntensity = Mathf.Clamp01(component.pupilConstrictIntensity),
+                PupilDilationIntensity = Mathf.Clamp01(component.pupilDilationIntensity),
                 Debug = component.debugMode
             };
         }
@@ -1848,9 +1884,9 @@ namespace ARKitBlendShapeGenerator.Domain
                 sourceMesh.GetBlendShapeFrameVertices(index, targetFrame, srcDeltaV, srcDeltaN, srcDeltaT);
 
                 float adjustedWeight = weight * options.IntensityMultiplier;
-                if (!planned.IsCustom && planned.ArkitName == BlendShapeGenerationOptions.MouthOpenLimitTargetName)
+                if (!planned.IsCustom)
                 {
-                    adjustedWeight *= options.MouthOpenLimit;
+                    adjustedWeight *= options.GetAutoMappingScale(planned.ArkitName);
                 }
 
                 for (int i = 0; i < vertexCount; i++)
