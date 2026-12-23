@@ -146,8 +146,10 @@ namespace ARKitBlendShapeGenerator.Tests
             var bright = Find("bright_place").Weights.Select(pair => pair.Key).ToArray();
             var dark = Find("dark_place").Weights.Select(pair => pair.Key).ToArray();
 
-            Assert.That(bright, Does.Contain("EyeConstrictLeft").And.Not.Contain("EyeDilationLeft"));
-            Assert.That(dark, Does.Contain("EyeDilationLeft").And.Not.Contain("EyeConstrictLeft"));
+            Assert.That(bright, Does.Contain("EyeConstrictLeft"));
+            Assert.That(bright, Does.Not.Contain("EyeDilationLeft"));
+            Assert.That(dark, Does.Contain("EyeDilationLeft"));
+            Assert.That(dark, Does.Not.Contain("EyeConstrictLeft"));
         }
 
         [Test]
