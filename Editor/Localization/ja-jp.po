@@ -389,6 +389,12 @@ msgstr "瞳孔縮小"
 msgid "preview.expression.pupil_dilation"
 msgstr "瞳孔拡大"
 
+msgid "preview.expression.bright_place"
+msgstr "明るい場所"
+
+msgid "preview.expression.dark_place"
+msgstr "暗い場所"
+
 msgid "preview.expression.smile"
 msgstr "微笑み"
 

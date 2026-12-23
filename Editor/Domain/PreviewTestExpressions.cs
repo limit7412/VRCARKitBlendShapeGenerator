@@ -55,6 +55,18 @@ namespace ARKitBlendShapeGenerator.Domain
                 (UnifiedExpressionsOnlyTable.PupilDilationLeft, 1.0f),
                 (UnifiedExpressionsOnlyTable.PupilDilationRight, 1.0f)),
 
+            // 瞳孔は単独では動かず、明るさに応じたまぶたの動きと重なって見える。
+            // 明るい場所では目を細め、暗い場所ではわずかに見開く想定で、まぶたのキーを同時に入れる。
+            // 瞳孔を最大にしていないのは、上の2つが上限の確認用で、こちらは普段の見え方の確認用だから
+            Define("bright_place",
+                (UnifiedExpressionsOnlyTable.PupilConstrictLeft, 0.8f),
+                (UnifiedExpressionsOnlyTable.PupilConstrictRight, 0.8f),
+                ("eyeSquint", 0.3f)),
+            Define("dark_place",
+                (UnifiedExpressionsOnlyTable.PupilDilationLeft, 0.8f),
+                (UnifiedExpressionsOnlyTable.PupilDilationRight, 0.8f),
+                ("eyeWide", 0.2f)),
+
             // === 笑顔 ===
             Define("smile", ("mouthSmile", 0.5f), ("cheekSquint", 0.3f), ("eyeSquint", 0.3f)),
             Define("big_smile",

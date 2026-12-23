@@ -79,4 +79,4 @@ Both default to 1, so the generated result does not change until you change the 
 Only the four keys made by automatic mapping are scaled.
 A custom mapping that targets `EyeConstrictLeft` and so on is a shape whose weights you chose, so the intensity is not applied to it. BlendShapes already on the mesh are not changed either.
 
-You can settle on the values while checking "Pupil constrict" and "Pupil dilation" under "Test Expressions" in the preview (see [Usage](usage.en.md)).
+You can settle on the values while checking "Pupil constrict", "Pupil dilation", "Bright place" and "Dark place" under "Test Expressions" in the preview (see [Usage](usage.en.md)).

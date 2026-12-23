@@ -60,7 +60,9 @@ Shapes with neither kind of name go under "Other (Custom)" when they are generat
 "Test Expressions" sets values on several keys at once.
 With face tracking, a smile moves the mouth corners, the cheeks and the eyes together, so moving one slider at a time does not reveal the breakage that occurs when they are applied together (eyes closing too far, the mouth opening too far, tilted brows).
 Besides the combinations that occur often, such as smiles, speech and emotions, there is an item that applies every mouth key, for checking the upper limit.
-"Pupil constrict" and "Pupil dilation" move only the pupil keys, on both sides at once, and are for settling on Pupil Constrict Intensity and Pupil Dilation Intensity. The pupil keys have only Unified Expressions names, so they go to the same shape keys whichever "Apply To" is chosen.
+"Pupil constrict" and "Pupil dilation" move only the pupil keys to their maximum, on both sides at once, and are for settling on the upper limit with Pupil Constrict Intensity and Pupil Dilation Intensity.
+"Bright place" and "Dark place" add eyelid movement to the pupil keys. A bright place constricts the pupils and narrows the eyes (`eyeSquint`); a dark place dilates the pupils and opens the eyes slightly (`eyeWide`). How much of the pupil is visible changes with how far the eyelids are open, so use these to check that the chosen intensity looks natural in ordinary use.
+The pupil keys have only Unified Expressions names, so they go to the same shape keys whichever "Apply To" is chosen.
 A "Test Expressions" slider is the strength of the expression and sits in the same list as the other sliders. The values applied at maximum are shown in the tooltip of the expression name.
 When several expressions are moved together, the values for the same key are added (capped at 1). Values set with individual sliders on keys the expressions do not touch are kept.
 When both ARKit names and Unified Expressions names exist, choose which to apply to with "Apply To" (applying to both would double the same shape).

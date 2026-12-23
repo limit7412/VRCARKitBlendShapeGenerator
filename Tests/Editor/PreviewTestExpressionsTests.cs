@@ -122,6 +122,35 @@ namespace ARKitBlendShapeGenerator.Tests
         }
 
         [Test]
+        public void Resolve_BrightPlace_CombinesPupilKeysWithConvertedEyelidKeys()
+        {
+            // 瞳孔のキーはキー名のまま、まぶたのキーは入れる先の体系の名前へ変換して入れる
+            var weights = PreviewTestExpressions.Resolve(
+                Find("bright_place"),
+                PreviewShapeGroup.UnifiedExpressions,
+                new HashSet<string>
+                {
+                    "EyeConstrictLeft", "EyeConstrictRight", "EyeSquintLeft", "EyeSquintRight", "eyeSquintLeft",
+                });
+
+            Assert.That(
+                weights.Keys,
+                Is.EquivalentTo(new[] { "EyeConstrictLeft", "EyeConstrictRight", "EyeSquintLeft", "EyeSquintRight" }));
+            Assert.That(weights["EyeConstrictLeft"], Is.EqualTo(0.8f));
+            Assert.That(weights["EyeSquintLeft"], Is.EqualTo(0.3f));
+        }
+
+        [Test]
+        public void Expressions_BrightAndDarkPlace_MoveThePupilsInOppositeDirections()
+        {
+            var bright = Find("bright_place").Weights.Select(pair => pair.Key).ToArray();
+            var dark = Find("dark_place").Weights.Select(pair => pair.Key).ToArray();
+
+            Assert.That(bright, Does.Contain("EyeConstrictLeft").And.Not.Contain("EyeDilationLeft"));
+            Assert.That(dark, Does.Contain("EyeDilationLeft").And.Not.Contain("EyeConstrictLeft"));
+        }
+
+        [Test]
         public void Resolve_Arkit_UsesArkitNames_AndReportsMissingKeys()
         {
             var missing = new List<string>();

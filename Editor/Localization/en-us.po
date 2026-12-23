@@ -389,6 +389,12 @@ msgstr "Pupil constrict"
 msgid "preview.expression.pupil_dilation"
 msgstr "Pupil dilation"
 
+msgid "preview.expression.bright_place"
+msgstr "Bright place"
+
+msgid "preview.expression.dark_place"
+msgstr "Dark place"
+
 msgid "preview.expression.smile"
 msgstr "Smile"
 
