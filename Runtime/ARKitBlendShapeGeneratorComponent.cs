@@ -56,7 +56,11 @@ namespace ARKitBlendShapeGenerator
 
         [Tooltip("Intensity of the pupil constriction. EyeConstrictLeft/Right made by auto mapping are generated at this ratio of the source shape (0.5 = 50%), so the pupils do not shrink too far when the tracker value reaches its maximum. Custom mappings and existing blend shapes are not affected")]
         [Range(0f, 1f)]
-        public float pupilConstrictIntensity = 1.0f;
+        // 0.25は実測から決めた。縮小のシェイプキー（瞳小）は、動きの大きさがアバターごとに大きく違う。
+        // 手元の3体のFBXでは、最大のときの大きさが元の0.59倍から0.94倍までばらついた。
+        // 中間のアバター（0.76倍）が、最も控えめなアバター（0.94倍）と同じ動きになる割合が約0.25だった。
+        // 拡大（瞳大）は3体とも1.07〜1.10倍に収まっていたので、弱めていない
+        public float pupilConstrictIntensity = 0.25f;
 
         [Tooltip("Intensity of the pupil dilation. EyeDilationLeft/Right made by auto mapping are generated at this ratio of the source shape (0.5 = 50%), so the pupils do not grow too far when the tracker value reaches its maximum. Custom mappings and existing blend shapes are not affected")]
         [Range(0f, 1f)]

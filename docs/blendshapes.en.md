@@ -74,7 +74,10 @@ Driven by face tracking, this movement can look too large.
 
 `Pupil Constrict Intensity` and `Pupil Dilation Intensity` weaken these two directions separately.
 The value is a ratio of the source shape key: 0.5 generates half the deformation. It is multiplied with `Intensity Multiplier`.
-Both default to 1, so the generated result does not change until you change the setting. 0 generates a BlendShape with no deformation, which keeps the key and stops only the movement.
+The default is 0.25 for constriction and 1 for dilation. Only constriction is weakened, because how far the constriction shape key moves differs greatly between avatars.
+Measured on three avatars, the pupil at its smallest ranged from 0.59 to 0.94 times its original size, while dilation stayed within 1.07 to 1.10 times on all three.
+0.25 is the ratio at which the avatar in the middle (0.76 times) moves as far as the most restrained one (0.94 times). Raise the value if the movement is not enough.
+0 generates a BlendShape with no deformation, which keeps the key and stops only the movement.
 
 Only the four keys made by automatic mapping are scaled.
 A custom mapping that targets `EyeConstrictLeft` and so on is a shape whose weights you chose, so the intensity is not applied to it. BlendShapes already on the mesh are not changed either.
