@@ -30,14 +30,14 @@ namespace ARKitBlendShapeGenerator.Tests
         }
 
         [Test]
-        public void FromComponent_NewComponent_WeakensOnlyPupilConstriction()
+        public void FromComponent_NewComponent_WeakensOnlyPupilDilation()
         {
             var component = CreateComponent();
 
             var options = BlendShapeGenerationOptions.FromComponent(component);
 
-            Assert.That(options.PupilConstrictIntensity, Is.EqualTo(0.25f));
-            Assert.That(options.PupilDilationIntensity, Is.EqualTo(1.0f));
+            Assert.That(options.PupilConstrictIntensity, Is.EqualTo(1.0f));
+            Assert.That(options.PupilDilationIntensity, Is.EqualTo(0.7f));
         }
 
         [Test]

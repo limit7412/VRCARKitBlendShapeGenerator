@@ -74,9 +74,9 @@ Driven by face tracking, this movement can look too large.
 
 `Pupil Constrict Intensity` and `Pupil Dilation Intensity` weaken these two directions separately.
 The value is a ratio of the source shape key: 0.5 generates half the deformation. It is multiplied with `Intensity Multiplier`.
-The default is 0.25 for constriction and 1 for dilation. Only constriction is weakened, because how far the constriction shape key moves differs greatly between avatars.
-Measured on three avatars, the pupil at its smallest ranged from 0.59 to 0.94 times its original size, while dilation stayed within 1.07 to 1.10 times on all three.
-0.25 is the ratio at which the avatar in the middle (0.76 times) moves as far as the most restrained one (0.94 times). Raise the value if the movement is not enough.
+The default is 1 for constriction and 0.7 for dilation. These values come from rendering three avatars in Unity and measuring the size of the pupil with the shape key at its maximum.
+For dilation, the two reference avatars both reached 1.10 times the resting size, and the third reached 1.15 times. 0.7 is the ratio that brings the 1.15 avatar down to 1.10.
+For constriction, the three avatars reached 0.15, 0.45 and 0.68 times, too far apart to pick a target, so it is not weakened. Lower the value on an avatar whose pupils shrink too far.
 0 generates a BlendShape with no deformation, which keeps the key and stops only the movement.
 
 Only the four keys made by automatic mapping are scaled.

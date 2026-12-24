@@ -17,7 +17,7 @@
 | **Mouth Open Limit** | 口の開きの上限（0.1〜1）。自動マッピングで作る jawOpen を、元のシェイプキーに対するこの割合で生成する。トラッカーの値が最大になっても口が開きすぎない。v2 の mouthClose も同じ割合になる。カスタムマッピングと既存のシェイプキーには掛からない。新しく追加したコンポーネントは 0.8（80%）、更新前からあるコンポーネントは 1 のまま |
 | **Output Naming** | 生成するBlendShapeの名前の体系（デフォルト: ARKit）。Unified Expressionsと両方はVRChatのネイティブフェイストラッキング向けの選択肢で、[出力名の種別](blendshapes.md#出力名の種別)を参照 |
 | **Also Generate UE-Only Blend Shapes** | ARKitに対応する形が無いUnified ExpressionsのキーのBlendShape を追加で生成する（デフォルト: 無効）。Output NamingがUnified Expressionsまたは両方のときだけ働く。[UE専用シェイプキー](blendshapes.md#ue専用シェイプキー)を参照 |
-| **Pupil Constrict Intensity** / **Pupil Dilation Intensity** | 瞳孔の縮小と拡大の強さ（どちらも0〜1、デフォルト: 縮小0.25、拡大1）。自動マッピングで作る `EyeConstrict` と `EyeDilation` を、元のシェイプキーに対するこの割合で生成する。トラッカーの値が最大になっても瞳孔が動きすぎない。Also Generate UE-Only Blend Shapes が働いているときだけ使われる。カスタムマッピングと既存のシェイプキーには掛からない。[瞳孔の強さ](blendshapes.md#瞳孔の強さ)を参照 |
+| **Pupil Constrict Intensity** / **Pupil Dilation Intensity** | 瞳孔の縮小と拡大の強さ（どちらも0〜1、デフォルト: 縮小1、拡大0.7）。自動マッピングで作る `EyeConstrict` と `EyeDilation` を、元のシェイプキーに対するこの割合で生成する。トラッカーの値が最大になっても瞳孔が動きすぎない。Also Generate UE-Only Blend Shapes が働いているときだけ使われる。カスタムマッピングと既存のシェイプキーには掛からない。[瞳孔の強さ](blendshapes.md#瞳孔の強さ)を参照 |
 | **Write Native FT Blendshapes Set** | ビルド時に、VRChatのネイティブフェイストラッキング用のBlendshapes SetをAvatar Descriptorへ書き込む（デフォルト: 無効）。[ネイティブフェイストラッキングのBlendshapes Set（実験的）](native-face-tracking.md)を参照 |
 | **Enable Procedural Mouth Shapes** | 既存シェイプキーから生成できない口周りのBlendShapeを頂点移動で自動生成する（デフォルト: 無効） |
 | **Procedural Mouth Intensity** | 手続き的生成の変形量係数（0.1〜2.0） |

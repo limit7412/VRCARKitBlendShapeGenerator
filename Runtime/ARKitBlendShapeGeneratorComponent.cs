@@ -56,15 +56,15 @@ namespace ARKitBlendShapeGenerator
 
         [Tooltip("Intensity of the pupil constriction. EyeConstrictLeft/Right made by auto mapping are generated at this ratio of the source shape (0.5 = 50%), so the pupils do not shrink too far when the tracker value reaches its maximum. Custom mappings and existing blend shapes are not affected")]
         [Range(0f, 1f)]
-        // 0.25は実測から決めた。縮小のシェイプキー（瞳小）は、動きの大きさがアバターごとに大きく違う。
-        // 手元の3体のFBXでは、最大のときの大きさが元の0.59倍から0.94倍までばらついた。
-        // 中間のアバター（0.76倍）が、最も控えめなアバター（0.94倍）と同じ動きになる割合が約0.25だった。
-        // 拡大（瞳大）は3体とも1.07〜1.10倍に収まっていたので、弱めていない
-        public float pupilConstrictIntensity = 0.25f;
+        // 縮小を弱めていないのは、基準にできる大きさが無いから。3体のアバターをUnityで描画して測ると、
+        // 縮小のシェイプキー（瞳小）の最大での瞳の大きさは、平常の0.15倍、0.45倍、0.68倍とばらついた
+        public float pupilConstrictIntensity = 1.0f;
 
         [Tooltip("Intensity of the pupil dilation. EyeDilationLeft/Right made by auto mapping are generated at this ratio of the source shape (0.5 = 50%), so the pupils do not grow too far when the tracker value reaches its maximum. Custom mappings and existing blend shapes are not affected")]
         [Range(0f, 1f)]
-        public float pupilDilationIntensity = 1.0f;
+        // 0.7は実測から決めた。拡大のシェイプキー（瞳大）の最大での瞳の大きさは、基準にした2体が
+        // どちらも平常の1.10倍で、もう1体は1.15倍だった。1.15倍のアバターを1.10倍に揃える割合が約0.7になる
+        public float pupilDilationIntensity = 0.7f;
 
         [Tooltip("Write a Blendshapes Set for VRChat's native face tracking into the Avatar Descriptor at build time, mapping each tracking key to the generated blend shapes, and register the target mesh as a face tracking mesh. Requires a VRChat SDK with native face tracking; on older SDKs nothing is written")]
         public bool writeFaceTrackingBlendshapesSet = false;
