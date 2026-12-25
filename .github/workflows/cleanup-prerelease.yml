@@ -33,6 +33,8 @@ jobs:
     permissions:
       # リリースとタグの削除に必要
       contents: write
+      # 実行中のプレリリース作成を待つために、その実行の一覧を読む
+      actions: read
     outputs:
       deleted: ${{ steps.cleanup.outputs.deleted }}
       latest: ${{ steps.cleanup.outputs.latest }}
@@ -40,8 +42,8 @@ jobs:
     #
     # prerelease.ymlの`prerelease`グループには入れない。待機できる実行は1件だけなので、
     # 同じグループに入ると、この掃除が待機中のプレリリース作成を取り消してしまう。
-    # 別のグループでも採番とは競合しない。採番が数えるのは最新の安定版より新しい
-    # テスト版だけで、それは削除の対象外だからである。
+    # 安定版の公開より前に始まったプレリリース作成との競合は、グループではなく
+    # スクリプトが実行の完了を待つことで避ける。
     concurrency:
       group: cleanup-prerelease
       cancel-in-progress: false
@@ -75,8 +77,10 @@ jobs:
   notify-listing:
     name: notify-listing
     needs: cleanup
-    # 何も削除していなければリスティングは変わらない
-    if: needs.cleanup.outputs.deleted != '0' && needs.cleanup.outputs.deleted != ''
+    # 何も削除していなければリスティングは変わらない。
+    # `always()`を付けるのは、掃除が途中で失敗した場合にも通知するため。失敗までに消した
+    # リリースは既にリスティングと食い違っている。
+    if: always() && needs.cleanup.outputs.deleted != '0' && needs.cleanup.outputs.deleted != ''
     # 呼び出された再利用可能ワークフローは呼び出し元の`GITHUB_TOKEN`を受け取る。
     # 通知はvcc-vpm側へ`LISTING_DISPATCH_TOKEN`を使って行われ`GITHUB_TOKEN`は
     # 使わないので、権限は全て落とす。
