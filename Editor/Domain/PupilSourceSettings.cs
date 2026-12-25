@@ -24,4 +24,30 @@ namespace ARKitBlendShapeGenerator.Domain
         /// </summary>
         public static PupilSourceSettings AllCandidates => new PupilSourceSettings { UsePupilOnlyShapes = true };
     }
+
+    /// <summary>瞳孔のキーの元に選ばれたシェイプキーの種類</summary>
+    internal enum PupilSourceKind
+    {
+        /// <summary>元にできるシェイプキーがメッシュに無い</summary>
+        None,
+
+        /// <summary>黒目（瞳孔）だけを動かすシェイプキー</summary>
+        PupilOnly,
+
+        /// <summary>虹彩ごと動かすシェイプキー（瞳小、瞳大など）</summary>
+        WholeIris,
+    }
+
+    /// <summary>瞳孔のキーの元に選ばれるシェイプキー。無いときNameはnull</summary>
+    internal readonly struct PupilSourceResolution
+    {
+        public readonly string Name;
+        public readonly PupilSourceKind Kind;
+
+        public PupilSourceResolution(string name, PupilSourceKind kind)
+        {
+            Name = name;
+            Kind = kind;
+        }
+    }
 }

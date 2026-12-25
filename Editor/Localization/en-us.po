@@ -131,13 +131,13 @@ msgid "prop.pupil_only_constrict_source"
 msgstr "Constrict Shape Key"
 
 msgid "prop.pupil_only_constrict_source.tooltip"
-msgstr "Shape key that shrinks only the pupils. Left empty, names such as eye_pupil_small and pupil_small are searched. Specify it here for an avatar that uses another name."
+msgstr "Shape key that shrinks only the pupils. Left empty, names such as eye_pupil_small and pupil_small are searched, and the shape key found is shown after \"Auto:\". When no pupil-only shape key is found, the name used instead (瞳小 and so on) is shown. Specify it here for an avatar that uses another name."
 
 msgid "prop.pupil_only_dilation_source"
 msgstr "Dilation Shape Key"
 
 msgid "prop.pupil_only_dilation_source.tooltip"
-msgstr "Shape key that enlarges only the pupils. Left empty, names such as eye_pupil_big and pupil_big are searched. Specify it here for an avatar that uses another name."
+msgstr "Shape key that enlarges only the pupils. Left empty, names such as eye_pupil_big and pupil_big are searched, and the shape key found is shown after \"Auto:\". When no pupil-only shape key is found, the name used instead (瞳大 and so on) is shown. Specify it here for an avatar that uses another name."
 
 msgid "prop.pupil_only_constrict_intensity"
 msgstr "Pupil-Only Constrict Intensity"
@@ -151,8 +151,14 @@ msgstr "Pupil-Only Dilation Intensity"
 msgid "prop.pupil_only_dilation_intensity.tooltip"
 msgstr "EyeDilation made from a pupil-only shape key is generated at this ratio of the source shape key (0.5 = 50%). Lower the value on an avatar whose pupils grow past the iris. When it is made from a shape key that scales the whole iris, Pupil Dilation Intensity below is used instead."
 
-msgid "pupil_only_source.auto"
-msgstr "(search by name)"
+msgid "pupil_only_source.auto_found"
+msgstr "Auto: {0}"
+
+msgid "pupil_only_source.auto_whole_iris"
+msgstr "Auto: no pupil-only key (using {0})"
+
+msgid "pupil_only_source.auto_not_found"
+msgstr "Auto: not found"
 
 msgid "prop.pupil_constrict_intensity"
 msgstr "Pupil Constrict Intensity"

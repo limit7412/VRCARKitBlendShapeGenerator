@@ -131,13 +131,13 @@ msgid "prop.pupil_only_constrict_source"
 msgstr "縮小のシェイプキー"
 
 msgid "prop.pupil_only_constrict_source.tooltip"
-msgstr "黒目を縮めるシェイプキー。空のままなら、eye_pupil_small、pupil_smallなどの名前から探します。名前が違うアバターでは、ここで指定します。"
+msgstr "黒目を縮めるシェイプキー。空のままなら、eye_pupil_small、pupil_smallなどの名前から探し、見つかったシェイプキーを「自動:」に続けて表示します。黒目のシェイプキーが見つからないときは、代わりに使う瞳小などの名前を表示します。名前が違うアバターでは、ここで指定します。"
 
 msgid "prop.pupil_only_dilation_source"
 msgstr "拡大のシェイプキー"
 
 msgid "prop.pupil_only_dilation_source.tooltip"
-msgstr "黒目を広げるシェイプキー。空のままなら、eye_pupil_big、pupil_bigなどの名前から探します。名前が違うアバターでは、ここで指定します。"
+msgstr "黒目を広げるシェイプキー。空のままなら、eye_pupil_big、pupil_bigなどの名前から探し、見つかったシェイプキーを「自動:」に続けて表示します。黒目のシェイプキーが見つからないときは、代わりに使う瞳大などの名前を表示します。名前が違うアバターでは、ここで指定します。"
 
 msgid "prop.pupil_only_constrict_intensity"
 msgstr "黒目の縮小の強さ"
@@ -151,8 +151,14 @@ msgstr "黒目の拡大の強さ"
 msgid "prop.pupil_only_dilation_intensity.tooltip"
 msgstr "黒目のシェイプキーから作るEyeDilationを、元のシェイプキーに対するこの割合（0.5なら50%）で生成します。黒目が虹彩からはみ出すアバターでは、値を下げてください。虹彩ごと動かすシェイプキーから作るときは、下の「瞳孔の拡大の強さ」を使います。"
 
-msgid "pupil_only_source.auto"
-msgstr "(名前から自動で探す)"
+msgid "pupil_only_source.auto_found"
+msgstr "自動: {0}"
+
+msgid "pupil_only_source.auto_whole_iris"
+msgstr "自動: 黒目のキーなし（{0} を使用）"
+
+msgid "pupil_only_source.auto_not_found"
+msgstr "自動: 見つかりません"
 
 msgid "prop.pupil_constrict_intensity"
 msgstr "瞳孔の縮小の強さ"

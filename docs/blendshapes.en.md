@@ -84,7 +84,8 @@ While `Use Pupil-Only Shape Keys If Present` is on, pupil-only shape keys are se
 
 An avatar with none of them uses `瞳小` and `瞳大`. This is the case for avatars whose pupils are painted on the texture, or whose pupil and iris are one piece of mesh.
 
-For an avatar whose names are not in the list, specify them with `Constrict Shape Key` and `Dilation Shape Key`. A specified shape key is used before the names in the list.
+The result of the search appears in the `Constrict Shape Key` and `Dilation Shape Key` fields. When a pupil-only shape key is found, its name is shown as in "Auto: eye_pupil_small"; when none is found and `瞳小` or the like is used, "Auto: no pupil-only key (using 瞳小)" is shown.
+For an avatar whose names are not in the list, specify them in these two fields. A specified shape key is used before the names in the list.
 Some shape keys with pupil in their name scale the whole iris, or stretch the pupil vertically like a cat's eye. Check the shape with "Pupil constrict" and "Pupil dilation" in the preview.
 
 This setting is on for newly added components. Components from before the update stay off, and their generated result does not change.
