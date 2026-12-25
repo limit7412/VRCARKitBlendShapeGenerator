@@ -42,6 +42,8 @@ namespace ARKitBlendShapeGenerator.Tests
             Assert.That(options.PupilSources.UsePupilOnlyShapes, Is.True);
             Assert.That(options.PupilConstrictIntensity, Is.EqualTo(0.3f));
             Assert.That(options.PupilDilationIntensity, Is.EqualTo(0.3f));
+            Assert.That(options.PupilOnlyConstrictIntensity, Is.EqualTo(0.5f));
+            Assert.That(options.PupilOnlyDilationIntensity, Is.EqualTo(0.5f));
         }
 
         [Test]
@@ -72,8 +74,8 @@ namespace ARKitBlendShapeGenerator.Tests
             Assert.That(options.PupilSources.UsePupilOnlyShapes, Is.True);
             Assert.That(options.PupilConstrictIntensity, Is.EqualTo(0.3f));
             Assert.That(options.PupilDilationIntensity, Is.EqualTo(0.3f));
-            Assert.That(options.PupilOnlyConstrictIntensity, Is.EqualTo(1.0f));
-            Assert.That(options.PupilOnlyDilationIntensity, Is.EqualTo(1.0f));
+            Assert.That(options.PupilOnlyConstrictIntensity, Is.EqualTo(0.5f));
+            Assert.That(options.PupilOnlyDilationIntensity, Is.EqualTo(0.5f));
         }
 
         [Test]

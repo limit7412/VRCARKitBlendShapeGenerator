@@ -191,6 +191,8 @@ namespace ARKitBlendShapeGenerator.UseCase
                 PupilSources = pupilSources,
                 PupilConstrictIntensity = ARKitBlendShapeGeneratorComponent.DefaultPupilIntensity,
                 PupilDilationIntensity = ARKitBlendShapeGeneratorComponent.DefaultPupilIntensity,
+                PupilOnlyConstrictIntensity = ARKitBlendShapeGeneratorComponent.DefaultPupilOnlyIntensity,
+                PupilOnlyDilationIntensity = ARKitBlendShapeGeneratorComponent.DefaultPupilOnlyIntensity,
             };
 
             var result = BlendShapeGenerationEngine.Generate(

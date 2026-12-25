@@ -69,11 +69,11 @@ namespace ARKitBlendShapeGenerator
 
         [Tooltip("Intensity of the pupil constriction when it is made from a pupil-only shape key (0.5 = 50% of the source shape)")]
         [Range(0f, 1f)]
-        public float pupilOnlyConstrictIntensity = 1.0f;
+        public float pupilOnlyConstrictIntensity = DefaultPupilOnlyIntensity;
 
         [Tooltip("Intensity of the pupil dilation when it is made from a pupil-only shape key (0.5 = 50% of the source shape)")]
         [Range(0f, 1f)]
-        public float pupilOnlyDilationIntensity = 1.0f;
+        public float pupilOnlyDilationIntensity = DefaultPupilOnlyIntensity;
 
         [Tooltip("Intensity of the pupil constriction when it is made from a shape key that scales the whole iris (瞳小 and so on). EyeConstrictLeft/Right made by auto mapping are generated at this ratio of the source shape (0.3 = 30%), so the eyes do not shrink too far when the tracker value reaches its maximum. Custom mappings and existing blend shapes are not affected")]
         [Range(0f, 1f)]
@@ -125,6 +125,12 @@ namespace ARKitBlendShapeGenerator
         /// 3割は、瞳の大きさがわずかにしか変わらないアバターの見え方に合わせて決めた
         /// </summary>
         public const float DefaultPupilIntensity = 0.3f;
+
+        /// <summary>
+        /// 黒目だけを動かすシェイプキーから作る瞳孔の強さの既定値。
+        /// 黒目のシェイプキーは動き幅が大きいアバターが多く、そのままでは黒目が虹彩からはみ出したり点になったりするので、半分に抑える
+        /// </summary>
+        public const float DefaultPupilOnlyIntensity = 0.5f;
 
 #if UNITY_EDITOR
         /// <summary>

@@ -101,11 +101,11 @@ The settings are separate for each kind of source shape key, because the same ra
 
 | Setting | Applies to | Default |
 |---|---|---|
-| `Pupil-Only Constrict Intensity` / `Pupil-Only Dilation Intensity` | Keys made from pupil-only shape keys | 1 |
+| `Pupil-Only Constrict Intensity` / `Pupil-Only Dilation Intensity` | Keys made from pupil-only shape keys | 0.5 |
 | `Pupil Constrict Intensity` / `Pupil Dilation Intensity` | Keys made from shape keys that scale the whole iris (`瞳小`, `瞳大`) | 0.3 |
 
 0.3 matches the look of an avatar whose pupils change size only slightly. On an avatar whose `瞳小` shrinks the iris to 0.45 times, 0.3 gives 0.84 times, which looks almost the same as the resting state at a distance that shows the whole face.
-How far pupil-only shape keys move differs greatly between avatars: on the avatars examined, constriction ranged from 0.06 to 0.59 times and dilation from 1.3 to 3.1 times. Lower the pupil-only dilation intensity on an avatar whose pupils grow past the iris.
+How far pupil-only shape keys move differs greatly between avatars: on the avatars examined, constriction ranged from 0.06 to 0.59 times and dilation from 1.3 to 3.1 times. Used as is, this range can turn the pupils into dots or push them past the iris, so the default is half, 0.5. Lower the pupil-only dilation intensity further on an avatar whose pupils still grow past the iris.
 0 generates a BlendShape with no deformation, which keeps the key and stops only the movement.
 
 Only the four keys made by automatic mapping are scaled.

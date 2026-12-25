@@ -143,13 +143,13 @@ msgid "prop.pupil_only_constrict_intensity"
 msgstr "黒目の縮小の強さ"
 
 msgid "prop.pupil_only_constrict_intensity.tooltip"
-msgstr "黒目のシェイプキーから作るEyeConstrictを、元のシェイプキーに対するこの割合（0.5なら50%）で生成します。虹彩ごと動かすシェイプキーから作るときは、下の「瞳孔の縮小の強さ」を使います。"
+msgstr "黒目のシェイプキーから作るEyeConstrictを、元のシェイプキーに対するこの割合（0.5なら50%）で生成します。既定は0.5です。虹彩ごと動かすシェイプキーから作るときは、下の「瞳孔の縮小の強さ」を使います。"
 
 msgid "prop.pupil_only_dilation_intensity"
 msgstr "黒目の拡大の強さ"
 
 msgid "prop.pupil_only_dilation_intensity.tooltip"
-msgstr "黒目のシェイプキーから作るEyeDilationを、元のシェイプキーに対するこの割合（0.5なら50%）で生成します。黒目が虹彩からはみ出すアバターでは、値を下げてください。虹彩ごと動かすシェイプキーから作るときは、下の「瞳孔の拡大の強さ」を使います。"
+msgstr "黒目のシェイプキーから作るEyeDilationを、元のシェイプキーに対するこの割合（0.5なら50%）で生成します。既定は0.5です。黒目が虹彩からはみ出すアバターでは、値を下げてください。虹彩ごと動かすシェイプキーから作るときは、下の「瞳孔の拡大の強さ」を使います。"
 
 msgid "pupil_only_source.auto_found"
 msgstr "自動: {0}"

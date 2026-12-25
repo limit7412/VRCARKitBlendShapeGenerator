@@ -19,7 +19,7 @@
 | **Also Generate UE-Only Blend Shapes** | ARKitに対応する形が無いUnified ExpressionsのキーのBlendShape を追加で生成する（デフォルト: 無効）。Output NamingがUnified Expressionsまたは両方のときだけ働く。[UE専用シェイプキー](blendshapes.md#ue専用シェイプキー)を参照 |
 | **Use Pupil-Only Shape Keys If Present** | 黒目（瞳孔）だけを動かすシェイプキーがメッシュにあれば、虹彩ごと動かすもの（`瞳小`、`瞳大`）より先に `EyeConstrict` と `EyeDilation` の元にする（デフォルト: オン）。Also Generate UE-Only Blend Shapes が働いているときだけ使われる。[瞳孔のシェイプキー](blendshapes.md#瞳孔のシェイプキー)を参照 |
 | **Constrict Shape Key** / **Dilation Shape Key** | 黒目を縮めるシェイプキーと広げるシェイプキー。空のままなら `eye_pupil_small`、`pupil_big` などの名前から探す。名前が違うアバターで指定する |
-| **Pupil-Only Constrict Intensity** / **Pupil-Only Dilation Intensity** | 黒目のシェイプキーから作るときの縮小と拡大の強さ（どちらも0〜1、デフォルト: 1）。元のシェイプキーに対するこの割合で生成する |
+| **Pupil-Only Constrict Intensity** / **Pupil-Only Dilation Intensity** | 黒目のシェイプキーから作るときの縮小と拡大の強さ（どちらも0〜1、デフォルト: 0.5）。元のシェイプキーに対するこの割合で生成する |
 | **Pupil Constrict Intensity** / **Pupil Dilation Intensity** | 虹彩ごと動かすシェイプキー（`瞳小`、`瞳大`）から作るときの縮小と拡大の強さ（どちらも0〜1、デフォルト: 0.3）。元のシェイプキーに対するこの割合で生成するので、トラッカーの値が最大になっても瞳が動きすぎない。カスタムマッピングと既存のシェイプキーには掛からない。[瞳孔の強さ](blendshapes.md#瞳孔の強さ)を参照 |
 | **Write Native FT Blendshapes Set** | ビルド時に、VRChatのネイティブフェイストラッキング用のBlendshapes SetをAvatar Descriptorへ書き込む（デフォルト: 無効）。[ネイティブフェイストラッキングのBlendshapes Set（実験的）](native-face-tracking.md)を参照 |
 | **Enable Procedural Mouth Shapes** | 既存シェイプキーから生成できない口周りのBlendShapeを頂点移動で自動生成する（デフォルト: 無効） |

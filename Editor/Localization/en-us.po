@@ -143,13 +143,13 @@ msgid "prop.pupil_only_constrict_intensity"
 msgstr "Pupil-Only Constrict Intensity"
 
 msgid "prop.pupil_only_constrict_intensity.tooltip"
-msgstr "EyeConstrict made from a pupil-only shape key is generated at this ratio of the source shape key (0.5 = 50%). When it is made from a shape key that scales the whole iris, Pupil Constrict Intensity below is used instead."
+msgstr "EyeConstrict made from a pupil-only shape key is generated at this ratio of the source shape key (0.5 = 50%). The default is 0.5. When it is made from a shape key that scales the whole iris, Pupil Constrict Intensity below is used instead."
 
 msgid "prop.pupil_only_dilation_intensity"
 msgstr "Pupil-Only Dilation Intensity"
 
 msgid "prop.pupil_only_dilation_intensity.tooltip"
-msgstr "EyeDilation made from a pupil-only shape key is generated at this ratio of the source shape key (0.5 = 50%). Lower the value on an avatar whose pupils grow past the iris. When it is made from a shape key that scales the whole iris, Pupil Dilation Intensity below is used instead."
+msgstr "EyeDilation made from a pupil-only shape key is generated at this ratio of the source shape key (0.5 = 50%). The default is 0.5. Lower the value on an avatar whose pupils grow past the iris. When it is made from a shape key that scales the whole iris, Pupil Dilation Intensity below is used instead."
 
 msgid "pupil_only_source.auto_found"
 msgstr "Auto: {0}"
