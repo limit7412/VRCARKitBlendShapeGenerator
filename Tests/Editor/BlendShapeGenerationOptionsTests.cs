@@ -30,21 +30,36 @@ namespace ARKitBlendShapeGenerator.Tests
         }
 
         [Test]
-        public void FromComponent_ComponentSavedBeforeThePupilSettings_KeepsItsPupilBehaviour()
+        public void FromComponent_ComponentSavedBeforeThePupilSettings_GetsTheNewPupilDefaults()
         {
-            // 瞳孔の設定を持たない保存データを読み込む。書かれていないフィールドは上書きされないので、
-            // いったんフィールド初期値と同じ値へ戻してから読み込む
+            // 瞳孔の設定を持たない保存データを読み込む。書かれていないフィールドは上書きされず、
+            // フィールドの初期値が残る。Resetを通らないこの経路でも新しい既定になることを確かめる
             var component = CreateComponent();
-            component.usePupilOnlyShapes = default;
-            component.pupilConstrictIntensity = 1.0f;
-            component.pupilDilationIntensity = 1.0f;
             JsonUtility.FromJsonOverwrite("{\"intensityMultiplier\":1.0}", component);
+
+            var options = BlendShapeGenerationOptions.FromComponent(component);
+
+            Assert.That(options.PupilSources.UsePupilOnlyShapes, Is.True);
+            Assert.That(options.PupilConstrictIntensity, Is.EqualTo(0.3f));
+            Assert.That(options.PupilDilationIntensity, Is.EqualTo(0.3f));
+            Assert.That(options.PupilOnlyConstrictIntensity, Is.EqualTo(0.5f));
+            Assert.That(options.PupilOnlyDilationIntensity, Is.EqualTo(0.5f));
+        }
+
+        [Test]
+        public void FromComponent_ComponentSavedWithPupilSettings_KeepsTheSavedValues()
+        {
+            // 利用者が保存した値は、既定を変えても読み込みで元に戻る
+            var component = CreateComponent();
+            JsonUtility.FromJsonOverwrite(
+                "{\"usePupilOnlyShapes\":false,\"pupilConstrictIntensity\":1.0,\"pupilDilationIntensity\":0.5}",
+                component);
 
             var options = BlendShapeGenerationOptions.FromComponent(component);
 
             Assert.That(options.PupilSources.UsePupilOnlyShapes, Is.False);
             Assert.That(options.PupilConstrictIntensity, Is.EqualTo(1.0f));
-            Assert.That(options.PupilDilationIntensity, Is.EqualTo(1.0f));
+            Assert.That(options.PupilDilationIntensity, Is.EqualTo(0.5f));
         }
 
         [Test]
@@ -59,8 +74,8 @@ namespace ARKitBlendShapeGenerator.Tests
             Assert.That(options.PupilSources.UsePupilOnlyShapes, Is.True);
             Assert.That(options.PupilConstrictIntensity, Is.EqualTo(0.3f));
             Assert.That(options.PupilDilationIntensity, Is.EqualTo(0.3f));
-            Assert.That(options.PupilOnlyConstrictIntensity, Is.EqualTo(1.0f));
-            Assert.That(options.PupilOnlyDilationIntensity, Is.EqualTo(1.0f));
+            Assert.That(options.PupilOnlyConstrictIntensity, Is.EqualTo(0.5f));
+            Assert.That(options.PupilOnlyDilationIntensity, Is.EqualTo(0.5f));
         }
 
         [Test]
