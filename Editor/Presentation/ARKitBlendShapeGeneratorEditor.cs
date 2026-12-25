@@ -845,10 +845,12 @@ namespace ARKitBlendShapeGenerator.Presentation
                     EditorGUI.indentLevel++;
                     DrawPupilOnlySourceField(
                         serializedObject.FindProperty("pupilOnlyConstrictSource"),
-                        G("prop.pupil_only_constrict_source"));
+                        G("prop.pupil_only_constrict_source"),
+                        constrict: true);
                     DrawPupilOnlySourceField(
                         serializedObject.FindProperty("pupilOnlyDilationSource"),
-                        G("prop.pupil_only_dilation_source"));
+                        G("prop.pupil_only_dilation_source"),
+                        constrict: false);
                     EditorGUILayout.PropertyField(
                         serializedObject.FindProperty("pupilOnlyConstrictIntensity"),
                         G("prop.pupil_only_constrict_intensity"));
@@ -1047,10 +1049,11 @@ namespace ARKitBlendShapeGenerator.Presentation
         }
 
         /// <summary>
-        /// 黒目のシェイプキーを1つ選ぶ欄。空のままなら慣用の名前から探すので、空のときはその旨を表示する。
+        /// 黒目のシェイプキーを1つ選ぶ欄。空のままなら慣用の名前から探すので、空のときは探した結果を表示する。
+        /// 見つかったかどうかが生成前に分からないと、名前の違うアバターで指定が要ることに気付けない。
         /// メッシュが未設定でシェイプキーの一覧が無いときは、名前を直接入力できるようにする
         /// </summary>
-        private void DrawPupilOnlySourceField(SerializedProperty property, GUIContent label)
+        private void DrawPupilOnlySourceField(SerializedProperty property, GUIContent label, bool constrict)
         {
             var rect = EditorGUI.PrefixLabel(EditorGUILayout.GetControlRect(), label);
 
@@ -1059,9 +1062,7 @@ namespace ARKitBlendShapeGenerator.Presentation
 
             if (_availableBlendShapes.Count > 0)
             {
-                string text = string.IsNullOrEmpty(property.stringValue)
-                    ? S("pupil_only_source.auto")
-                    : BlendShapeSearchDropdown.BuildButtonLabel(property.stringValue, _availableBlendShapes);
+                string text = BuildPupilOnlySourceLabel(property.stringValue, constrict);
                 if (EditorGUI.DropdownButton(rect, new GUIContent(text, text), FocusType.Keyboard, EditorStyles.popup))
                 {
                     ShowBlendShapeDropdown(rect, property);
@@ -1073,6 +1074,32 @@ namespace ARKitBlendShapeGenerator.Presentation
             }
 
             EditorGUI.indentLevel = outerIndentLevel;
+        }
+
+        /// <summary>
+        /// 黒目のシェイプキーの欄に出す文字列。指定があればその名前、空なら自動で探した結果を返す。
+        /// 黒目のシェイプキーが無く虹彩ごと動かすものへ戻る場合は、戻った先の名前も出す
+        /// </summary>
+        private string BuildPupilOnlySourceLabel(string specified, bool constrict)
+        {
+            if (!string.IsNullOrEmpty(specified))
+            {
+                return BlendShapeSearchDropdown.BuildButtonLabel(specified, _availableBlendShapes);
+            }
+
+            var resolution = UnifiedExpressionsOnlyTable.ResolvePupilSource(
+                _availableBlendShapes,
+                PupilSourceSettings.AllCandidates,
+                constrict);
+            switch (resolution.Kind)
+            {
+                case PupilSourceKind.PupilOnly:
+                    return string.Format(S("pupil_only_source.auto_found"), resolution.Name);
+                case PupilSourceKind.WholeIris:
+                    return string.Format(S("pupil_only_source.auto_whole_iris"), resolution.Name);
+                default:
+                    return S("pupil_only_source.auto_not_found");
+            }
         }
 
         private void ShowBlendShapeDropdown(Rect buttonRect, SerializedProperty blendShapeNameProperty)

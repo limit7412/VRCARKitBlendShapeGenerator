@@ -333,6 +333,58 @@ namespace ARKitBlendShapeGenerator.Tests
         }
 
         [Test]
+        public void ResolvePupilSource_FindsThePupilOnlyShape_EvenWhenAWholeIrisShapeExists()
+        {
+            var resolution = UnifiedExpressionsOnlyTable.ResolvePupilSource(
+                new[] { "瞳小", "eye_pupil_small", "eye_pupil_big" }, PupilOnly(), constrict: true);
+
+            Assert.That(resolution.Name, Is.EqualTo("eye_pupil_small"));
+            Assert.That(resolution.Kind, Is.EqualTo(PupilSourceKind.PupilOnly));
+        }
+
+        [Test]
+        public void ResolvePupilSource_ReportsTheWholeIrisShape_WhenThereIsNoPupilOnlyShape()
+        {
+            var resolution = UnifiedExpressionsOnlyTable.ResolvePupilSource(
+                new[] { "瞳小", "瞳大" }, PupilOnly(), constrict: false);
+
+            Assert.That(resolution.Name, Is.EqualTo("瞳大"));
+            Assert.That(resolution.Kind, Is.EqualTo(PupilSourceKind.WholeIris));
+        }
+
+        [Test]
+        public void ResolvePupilSource_ReportsNone_WhenTheMeshHasNoSourceShape()
+        {
+            var resolution = UnifiedExpressionsOnlyTable.ResolvePupilSource(
+                new[] { "まばたき" }, PupilOnly(), constrict: true);
+
+            Assert.That(resolution.Name, Is.Null);
+            Assert.That(resolution.Kind, Is.EqualTo(PupilSourceKind.None));
+        }
+
+        [Test]
+        public void ResolvePupilSource_MatchesTheShapeTheEngineUses()
+        {
+            // インスペクタの表示と実際の生成が食い違うと、表示を信じた利用者が指定を誤る
+            var source = MouthMesh()
+                .AddShape("瞳大", UniformDeltas(Vector3.down))
+                .AddShape("pupil_big", UniformDeltas(Vector3.right));
+            var target = MouthMesh()
+                .AddShape("瞳大", UniformDeltas(Vector3.down))
+                .AddShape("pupil_big", UniformDeltas(Vector3.right));
+            var options = CreateOptions(BlendShapeNaming.UnifiedExpressions, procedural: false);
+            options.PupilSources = PupilOnly();
+
+            var resolution = UnifiedExpressionsOnlyTable.ResolvePupilSource(
+                new[] { "vrc.v_aa", "瞳大", "pupil_big" }, options.PupilSources, constrict: false);
+            BlendShapeGenerationEngine.Generate(
+                source, target, null, UnifiedExpressionsOnlyTable.GetMappings(options.PupilSources), options, null);
+
+            Assert.That(resolution.Name, Is.EqualTo("pupil_big"));
+            AssertDelta(target, "EyeDilationLeft", 0, Vector3.right);
+        }
+
+        [Test]
         public void GetMappings_WithoutPupilOnlyShapes_KeepsTheNamesFromBeforeTheSetting()
         {
             var constrict = UnifiedExpressionsOnlyTable.GetMappings()

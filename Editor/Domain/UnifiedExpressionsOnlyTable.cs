@@ -90,6 +90,49 @@ namespace ARKitBlendShapeGenerator.Domain
         }
 
         /// <summary>
+        /// メッシュのシェイプキー名から、瞳孔のキーの元に選ばれるシェイプキーを求める。
+        /// 生成と同じ順に、綴りの完全一致で探す。インスペクタが、生成前に何が使われるかを見せるために使う
+        /// </summary>
+        /// <param name="constrict">trueなら縮小（EyeConstrict）、falseなら拡大（EyeDilation）の元を求める</param>
+        public static PupilSourceResolution ResolvePupilSource(
+            IEnumerable<string> shapeNames,
+            PupilSourceSettings pupilSources,
+            bool constrict)
+        {
+            var available = new HashSet<string>(StringComparer.Ordinal);
+            if (shapeNames != null)
+            {
+                foreach (var shapeName in shapeNames)
+                {
+                    if (!string.IsNullOrEmpty(shapeName))
+                    {
+                        available.Add(shapeName);
+                    }
+                }
+            }
+
+            var candidates = constrict
+                ? BuildPupilSourceNames(
+                    pupilSources, pupilSources?.ConstrictSource, PupilOnlyConstrictSources, PupilConstrictSources)
+                : BuildPupilSourceNames(
+                    pupilSources, pupilSources?.DilationSource, PupilOnlyDilationSources, PupilDilationSources);
+
+            foreach (var candidate in candidates)
+            {
+                if (available.Contains(candidate))
+                {
+                    return new PupilSourceResolution(
+                        candidate,
+                        IsPupilOnlySourceName(candidate, pupilSources)
+                            ? PupilSourceKind.PupilOnly
+                            : PupilSourceKind.WholeIris);
+                }
+            }
+
+            return new PupilSourceResolution(null, PupilSourceKind.None);
+        }
+
+        /// <summary>
         /// 元にするシェイプキー名を、探す順に並べる。
         /// 利用者が指定した名前、黒目だけを動かす慣用の名前、虹彩ごと動かす慣用の名前の順。
         /// 黒目のシェイプキーを使わない設定では、虹彩ごと動かす名前だけを返す
