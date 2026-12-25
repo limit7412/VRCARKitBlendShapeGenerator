@@ -180,19 +180,24 @@ namespace ARKitBlendShapeGenerator.UseCase
             var sourceMesh = renderer.sharedMesh;
             var generatedMesh = Object.Instantiate(sourceMesh);
             generatedMesh.name = sourceMesh.name;
+            var pupilSources = new PupilSourceSettings { UsePupilOnlyShapes = true };
             var options = new BlendShapeGenerationOptions
             {
                 OutputNaming = BlendShapeNaming.UnifiedExpressions,
                 GenerateUnifiedExpressionsOnlyShapes = true,
                 EnableProceduralUnifiedExpressionsOnlyShapes = true,
                 ConvertExistingArkitShapes = false,
+                // コンポーネントを持たない経路なので、新しく追加したコンポーネントと同じ設定にする
+                PupilSources = pupilSources,
+                PupilConstrictIntensity = ARKitBlendShapeGeneratorComponent.DefaultPupilIntensity,
+                PupilDilationIntensity = ARKitBlendShapeGeneratorComponent.DefaultPupilIntensity,
             };
 
             var result = BlendShapeGenerationEngine.Generate(
                 new UnityMeshRepository(sourceMesh),
                 new UnityMeshRepository(generatedMesh),
                 new List<CustomBlendShapeMapping>(),
-                UnifiedExpressionsOnlyTable.GetMappings(),
+                UnifiedExpressionsOnlyTable.GetMappings(pupilSources),
                 options,
                 UnityDebugLogger.Instance,
                 targetIsSourceCopy: true);
@@ -375,7 +380,8 @@ namespace ARKitBlendShapeGenerator.UseCase
                 AutoMappingTables.WithUnifiedExpressionsOnly(
                     AutoMappingTables.ForGeneration(version, sourceRepository),
                     options != null ? options.OutputNaming : BlendShapeNaming.ARKit,
-                    options != null && options.GenerateUnifiedExpressionsOnlyShapes),
+                    options != null && options.GenerateUnifiedExpressionsOnlyShapes,
+                    options?.PupilSources),
                 options,
                 UnityDebugLogger.Instance,
                 targetIsSourceCopy: true);

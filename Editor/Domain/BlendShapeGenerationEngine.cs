@@ -61,24 +61,42 @@ namespace ARKitBlendShapeGenerator.Domain
         public float PupilDilationIntensity { get; set; } = 1.0f;
 
         /// <summary>
-        /// 自動マッピングで作るシェイプキーに、全体の強度とは別に掛ける倍率。
-        /// 個別の設定を持たない名前は1を返す
+        /// 瞳孔のキーをどのシェイプキーから作るか。nullは黒目のシェイプキーを使わない設定と同じ
         /// </summary>
-        internal float GetAutoMappingScale(string name)
+        public PupilSourceSettings PupilSources { get; set; }
+
+        /// <summary>
+        /// 黒目だけを動かすシェイプキーから作るときの、縮小の強さ（0〜1）。
+        /// 虹彩ごと動かすシェイプキー用の <see cref="PupilConstrictIntensity"/> と分けているのは、
+        /// 同じ割合でも見た目の変化が大きく違うため。虹彩ごと縮むと白目が増えて表情まで変わるが、
+        /// 黒目だけなら虹彩の輪郭が残る
+        /// </summary>
+        public float PupilOnlyConstrictIntensity { get; set; } = 1.0f;
+
+        /// <summary>黒目だけを動かすシェイプキーから作るときの、拡大の強さ（0〜1）</summary>
+        public float PupilOnlyDilationIntensity { get; set; } = 1.0f;
+
+        /// <summary>
+        /// 自動マッピングで作るシェイプキーに、全体の強度とは別に掛ける倍率。
+        /// 個別の設定を持たない名前は1を返す。
+        /// 瞳孔のキーは、元のシェイプキーが黒目だけを動かすものかどうかで強さが変わるので、元の名前も受け取る
+        /// </summary>
+        internal float GetAutoMappingScale(string name, string sourceName = null)
         {
             if (name == MouthOpenLimitTargetName)
             {
                 return MouthOpenLimit;
             }
 
+            bool pupilOnly = UnifiedExpressionsOnlyTable.IsPupilOnlySourceName(sourceName, PupilSources);
             if (UnifiedExpressionsOnlyTable.IsPupilConstrictName(name))
             {
-                return PupilConstrictIntensity;
+                return pupilOnly ? PupilOnlyConstrictIntensity : PupilConstrictIntensity;
             }
 
             if (UnifiedExpressionsOnlyTable.IsPupilDilationName(name))
             {
-                return PupilDilationIntensity;
+                return pupilOnly ? PupilOnlyDilationIntensity : PupilDilationIntensity;
             }
 
             return 1.0f;
@@ -114,6 +132,14 @@ namespace ARKitBlendShapeGenerator.Domain
                 MouthOpenLimit = Mathf.Clamp01(component.mouthOpenLimit),
                 PupilConstrictIntensity = Mathf.Clamp01(component.pupilConstrictIntensity),
                 PupilDilationIntensity = Mathf.Clamp01(component.pupilDilationIntensity),
+                PupilSources = new PupilSourceSettings
+                {
+                    UsePupilOnlyShapes = component.usePupilOnlyShapes,
+                    ConstrictSource = component.pupilOnlyConstrictSource,
+                    DilationSource = component.pupilOnlyDilationSource,
+                },
+                PupilOnlyConstrictIntensity = Mathf.Clamp01(component.pupilOnlyConstrictIntensity),
+                PupilOnlyDilationIntensity = Mathf.Clamp01(component.pupilOnlyDilationIntensity),
                 Debug = component.debugMode
             };
         }
@@ -1886,7 +1912,9 @@ namespace ARKitBlendShapeGenerator.Domain
                 float adjustedWeight = weight * options.IntensityMultiplier;
                 if (!planned.IsCustom)
                 {
-                    adjustedWeight *= options.GetAutoMappingScale(planned.ArkitName);
+                    adjustedWeight *= options.GetAutoMappingScale(
+                        planned.ArkitName,
+                        sourceMesh.GetBlendShapeName(index));
                 }
 
                 for (int i = 0; i < vertexCount; i++)

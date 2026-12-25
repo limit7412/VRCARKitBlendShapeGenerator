@@ -830,11 +830,34 @@ namespace ARKitBlendShapeGenerator.Presentation
                 DrawHelpBox(S("inspector.generate_ue_only.note"), MessageType.Info);
             }
 
-            // 瞳孔の強さは、瞳孔のキーを自動マッピングで生成するときだけ働く。口の手続き的生成の強度と同じく、
+            // 瞳孔の設定は、瞳孔のキーを自動マッピングで生成するときだけ働く。口の手続き的生成の強度と同じく、
             // 働かないあいだも値を保ったままグレーアウトして、設定があることは見えるようにする
             using (new EditorGUI.DisabledScope(!generatesUeOnly))
             {
                 EditorGUI.indentLevel++;
+
+                // 黒目だけを動かすシェイプキーの設定は、チェックボックスの下にまとめる。
+                // 元にするシェイプキーと強さは、チェックを外しているあいだは使われない
+                var usePupilOnlyProperty = serializedObject.FindProperty("usePupilOnlyShapes");
+                EditorGUILayout.PropertyField(usePupilOnlyProperty, G("prop.use_pupil_only_shapes"));
+                using (new EditorGUI.DisabledScope(!usePupilOnlyProperty.boolValue))
+                {
+                    EditorGUI.indentLevel++;
+                    DrawPupilOnlySourceField(
+                        serializedObject.FindProperty("pupilOnlyConstrictSource"),
+                        G("prop.pupil_only_constrict_source"));
+                    DrawPupilOnlySourceField(
+                        serializedObject.FindProperty("pupilOnlyDilationSource"),
+                        G("prop.pupil_only_dilation_source"));
+                    EditorGUILayout.PropertyField(
+                        serializedObject.FindProperty("pupilOnlyConstrictIntensity"),
+                        G("prop.pupil_only_constrict_intensity"));
+                    EditorGUILayout.PropertyField(
+                        serializedObject.FindProperty("pupilOnlyDilationIntensity"),
+                        G("prop.pupil_only_dilation_intensity"));
+                    EditorGUI.indentLevel--;
+                }
+
                 EditorGUILayout.PropertyField(
                     serializedObject.FindProperty("pupilConstrictIntensity"),
                     G("prop.pupil_constrict_intensity"));
@@ -1021,6 +1044,35 @@ namespace ARKitBlendShapeGenerator.Presentation
                 GUILayout.MinWidth(EditorGUIUtility.fieldWidth));
 
             return EditorGUI.DropdownButton(buttonRect, content, FocusType.Keyboard, EditorStyles.popup);
+        }
+
+        /// <summary>
+        /// 黒目のシェイプキーを1つ選ぶ欄。空のままなら慣用の名前から探すので、空のときはその旨を表示する。
+        /// メッシュが未設定でシェイプキーの一覧が無いときは、名前を直接入力できるようにする
+        /// </summary>
+        private void DrawPupilOnlySourceField(SerializedProperty property, GUIContent label)
+        {
+            var rect = EditorGUI.PrefixLabel(EditorGUILayout.GetControlRect(), label);
+
+            int outerIndentLevel = EditorGUI.indentLevel;
+            EditorGUI.indentLevel = 0;
+
+            if (_availableBlendShapes.Count > 0)
+            {
+                string text = string.IsNullOrEmpty(property.stringValue)
+                    ? S("pupil_only_source.auto")
+                    : BlendShapeSearchDropdown.BuildButtonLabel(property.stringValue, _availableBlendShapes);
+                if (EditorGUI.DropdownButton(rect, new GUIContent(text, text), FocusType.Keyboard, EditorStyles.popup))
+                {
+                    ShowBlendShapeDropdown(rect, property);
+                }
+            }
+            else
+            {
+                property.stringValue = EditorGUI.TextField(rect, property.stringValue);
+            }
+
+            EditorGUI.indentLevel = outerIndentLevel;
         }
 
         private void ShowBlendShapeDropdown(Rect buttonRect, SerializedProperty blendShapeNameProperty)
@@ -1802,7 +1854,8 @@ namespace ARKitBlendShapeGenerator.Presentation
             foreach (var mapping in AutoMappingTables.WithUnifiedExpressionsOnly(
                          AutoMappingTables.ForNames(_component.mappingVersion, allShapeNames),
                          _component.outputNaming,
-                         _component.generateUnifiedExpressionsOnlyShapes))
+                         _component.generateUnifiedExpressionsOnlyShapes,
+                         BlendShapeGenerationOptions.FromComponent(_component).PupilSources))
             {
                 if (mapping == null || string.IsNullOrEmpty(mapping.arkitName) || mapping.sources == null)
                 {

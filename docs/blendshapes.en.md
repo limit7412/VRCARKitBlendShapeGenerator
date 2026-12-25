@@ -66,15 +66,46 @@ Create them from shape keys you have by specifying the key name as the target of
 UE-only keys specified in custom mappings are generated even when this setting is off and even when Output Naming is ARKit. They take precedence over automatic mapping and procedural generation of the same key.
 UE-only keys have no ARKit name, so only one BlendShape per key is generated even with "Both".
 
+### Pupil shape keys
+
+There are two kinds of shape keys that shrink or enlarge the pupils.
+`瞳小` and `瞳大` scale the whole iris. Of 27 avatars examined, every avatar that has these names uses them this way.
+`eye_pupil_small` and `pupil_big` scale only the pupil. 18 of the 27 avatars have shape keys of this kind.
+
+A human pupil changes size inside the iris, so moving only the pupil looks closer to it.
+Shrinking the whole iris enlarges the white of the eye, and the expression looks different even at a distance that shows the whole face. With only the pupil moving, the outline of the iris stays, and the eyes look the same.
+
+While `Use Pupil-Only Shape Keys If Present` is on, pupil-only shape keys are searched first. The names below are searched from left to right, and the first one found is used.
+
+| Target | Names searched |
+|---|---|
+| `EyeConstrict` | `eye_pupil_small`, `pupil_small`, `doukou_small`, `eye_pupil_size_small`, `EYEO_A_SMALL`, `EYEO_CENTER_SMALL`, `pupul_small`, `Pupil_Small`, `PupilSmall` |
+| `EyeDilation` | `eye_pupil_big`, `pupil_big`, `doukou_big`, `eye_pupil_size_big`, `EYEO_A_LARGE`, `EYEO_CENTER_LARGE`, `pupil_large`, `Pupil_Big`, `PupilBig` |
+
+An avatar with none of them uses `瞳小` and `瞳大`. This is the case for avatars whose pupils are painted on the texture, or whose pupil and iris are one piece of mesh.
+
+For an avatar whose names are not in the list, specify them with `Constrict Shape Key` and `Dilation Shape Key`. A specified shape key is used before the names in the list.
+Some shape keys with pupil in their name scale the whole iris, or stretch the pupil vertically like a cat's eye. Check the shape with "Pupil constrict" and "Pupil dilation" in the preview.
+
+This setting is on for newly added components. Components from before the update stay off, and their generated result does not change.
+
 ### Pupil intensity
 
 A shape key that shrinks or enlarges the pupils is the largest shape the avatar's author chose by eye.
-Automatic mapping turns this shape into `EyeConstrict` and `EyeDilation` as is, so when the tracker value reaches its maximum, the pupils move as far as the source shape key does.
+If automatic mapping turns this shape into `EyeConstrict` and `EyeDilation` as is, the eyes move as far as the source shape key does when the tracker value reaches its maximum.
 Driven by face tracking, this movement can look too large.
 
-`Pupil Constrict Intensity` and `Pupil Dilation Intensity` weaken these two directions separately.
 The value is a ratio of the source shape key: 0.5 generates half the deformation. It is multiplied with `Intensity Multiplier`.
-Both default to 1, so the generated result does not change until you change the setting. 0 generates a BlendShape with no deformation, which keeps the key and stops only the movement.
+The settings are separate for each kind of source shape key, because the same ratio looks very different when the whole iris moves and when only the pupil moves.
+
+| Setting | Applies to | Default |
+|---|---|---|
+| `Pupil-Only Constrict Intensity` / `Pupil-Only Dilation Intensity` | Keys made from pupil-only shape keys | 1 |
+| `Pupil Constrict Intensity` / `Pupil Dilation Intensity` | Keys made from shape keys that scale the whole iris (`瞳小`, `瞳大`) | 0.3 for newly added components, 1 for components from before the update |
+
+0.3 matches the look of an avatar whose pupils change size only slightly. On an avatar whose `瞳小` shrinks the iris to 0.45 times, 0.3 gives 0.84 times, which looks almost the same as the resting state at a distance that shows the whole face.
+How far pupil-only shape keys move differs greatly between avatars: on the avatars examined, constriction ranged from 0.06 to 0.59 times and dilation from 1.3 to 3.1 times. Lower the pupil-only dilation intensity on an avatar whose pupils grow past the iris.
+0 generates a BlendShape with no deformation, which keeps the key and stops only the movement.
 
 Only the four keys made by automatic mapping are scaled.
 A custom mapping that targets `EyeConstrictLeft` and so on is a shape whose weights you chose, so the intensity is not applied to it. BlendShapes already on the mesh are not changed either.

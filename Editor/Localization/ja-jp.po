@@ -121,17 +121,50 @@ msgstr "ARKitに対応する形が無いUnified Expressionsのキー（瞳孔、
 msgid "inspector.generate_ue_only.note"
 msgstr "瞳の縮小・拡大のシェイプキー（瞳小、瞳大 など）があれば、EyeConstrictとEyeDilationを左右に分けて生成します。\n「口の手続き的生成」がオンなら、JawBackward、LipSuckCorner、MouthUpperDeepen、MouthTightenerも生成します。\n舌を出すシェイプキー（tongueOutの生成元、または既存のtongueOut / TongueOut）があれば、舌の向きと形のキー（TongueUp、TongueRoll など11個）も同じ設定で生成します。\nキー名と大文字小文字だけが違うBlendShapeがメッシュにあるキーは、それをBlendshapes Setへ割り当て、重ねて生成しません。\n残りのキー（鼻、頬、喉など）は自動では生成しません。カスタムマッピングで生成先に指定してください。"
 
+msgid "prop.use_pupil_only_shapes"
+msgstr "黒目のシェイプキーがあれば使う"
+
+msgid "prop.use_pupil_only_shapes.tooltip"
+msgstr "黒目（瞳孔）だけを動かすシェイプキー（eye_pupil_small、pupil_bigなど）がメッシュにあれば、虹彩ごと動かすもの（瞳小、瞳大）より先に、EyeConstrictとEyeDilationの元にします。虹彩の大きさが変わらないので、瞳孔が動いても目の印象が変わりません。黒目のシェイプキーが無いアバターでは、瞳小と瞳大から作ります。新しく追加したコンポーネントはオン、更新前からあるコンポーネントはオフのままです。"
+
+msgid "prop.pupil_only_constrict_source"
+msgstr "縮小のシェイプキー"
+
+msgid "prop.pupil_only_constrict_source.tooltip"
+msgstr "黒目を縮めるシェイプキー。空のままなら、eye_pupil_small、pupil_smallなどの名前から探します。名前が違うアバターでは、ここで指定します。"
+
+msgid "prop.pupil_only_dilation_source"
+msgstr "拡大のシェイプキー"
+
+msgid "prop.pupil_only_dilation_source.tooltip"
+msgstr "黒目を広げるシェイプキー。空のままなら、eye_pupil_big、pupil_bigなどの名前から探します。名前が違うアバターでは、ここで指定します。"
+
+msgid "prop.pupil_only_constrict_intensity"
+msgstr "黒目の縮小の強さ"
+
+msgid "prop.pupil_only_constrict_intensity.tooltip"
+msgstr "黒目のシェイプキーから作るEyeConstrictを、元のシェイプキーに対するこの割合（0.5なら50%）で生成します。虹彩ごと動かすシェイプキーから作るときは、下の「瞳孔の縮小の強さ」を使います。"
+
+msgid "prop.pupil_only_dilation_intensity"
+msgstr "黒目の拡大の強さ"
+
+msgid "prop.pupil_only_dilation_intensity.tooltip"
+msgstr "黒目のシェイプキーから作るEyeDilationを、元のシェイプキーに対するこの割合（0.5なら50%）で生成します。黒目が虹彩からはみ出すアバターでは、値を下げてください。虹彩ごと動かすシェイプキーから作るときは、下の「瞳孔の拡大の強さ」を使います。"
+
+msgid "pupil_only_source.auto"
+msgstr "(名前から自動で探す)"
+
 msgid "prop.pupil_constrict_intensity"
 msgstr "瞳孔の縮小の強さ"
 
 msgid "prop.pupil_constrict_intensity.tooltip"
-msgstr "瞳孔が最も縮んだときの縮み具合。自動マッピングで作るEyeConstrictを、元のシェイプキーに対するこの割合（0.5なら50%）で生成します。トラッカーの値が最大になっても瞳が小さくなりすぎません。「UE専用シェイプキーを追加で生成する」が働いているときだけ使われます。カスタムマッピングと既存のシェイプキーには掛かりません。"
+msgstr "虹彩ごと動かすシェイプキー（瞳小など）から作るときの、瞳が最も縮んだときの縮み具合。自動マッピングで作るEyeConstrictを、元のシェイプキーに対するこの割合（0.3なら30%）で生成します。トラッカーの値が最大になっても瞳が小さくなりすぎません。「UE専用シェイプキーを追加で生成する」が働いているときだけ使われます。カスタムマッピングと既存のシェイプキーには掛かりません。新しく追加したコンポーネントは0.3、更新前からあるコンポーネントは1のままです。"
 
 msgid "prop.pupil_dilation_intensity"
 msgstr "瞳孔の拡大の強さ"
 
 msgid "prop.pupil_dilation_intensity.tooltip"
-msgstr "瞳孔が最も開いたときの開き具合。自動マッピングで作るEyeDilationを、元のシェイプキーに対するこの割合（0.5なら50%）で生成します。トラッカーの値が最大になっても瞳が大きくなりすぎません。「UE専用シェイプキーを追加で生成する」が働いているときだけ使われます。カスタムマッピングと既存のシェイプキーには掛かりません。"
+msgstr "虹彩ごと動かすシェイプキー（瞳大など）から作るときの、瞳が最も開いたときの開き具合。自動マッピングで作るEyeDilationを、元のシェイプキーに対するこの割合（0.3なら30%）で生成します。トラッカーの値が最大になっても瞳が大きくなりすぎません。「UE専用シェイプキーを追加で生成する」が働いているときだけ使われます。カスタムマッピングと既存のシェイプキーには掛かりません。新しく追加したコンポーネントは0.3、更新前からあるコンポーネントは1のままです。"
 
 msgid "enum.naming.arkit"
 msgstr "ARKit"
