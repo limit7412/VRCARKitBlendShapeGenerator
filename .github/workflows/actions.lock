@@ -4,6 +4,8 @@
 version: 'v0.0.3'
 workflows:
     '.github/workflows/auto-assign.yml': []
+    '.github/workflows/cleanup-prerelease.yml':
+        - 'actions/checkout@v7.0.1'
     '.github/workflows/prerelease.yml':
         - 'actions/checkout@v7.0.1'
         - 'softprops/action-gh-release@v3.1.0'

@@ -1,0 +1,92 @@
+name: Cleanup Pre-releases
+
+# 安定版が出て役目を終えたテスト版(`X.Y.Z-testN`)のリリースとタグを削除する。
+#
+# prerelease.ymlはmainへの取り込みのたびにテスト版を作るので、放っておくとリリースの
+# 一覧とVPMリスティングがテスト版で埋まる。安定版が出た時点で、それ以前のテスト版は
+# 同じ内容かより古い内容になっているため、残す理由がない。
+#
+# 何を削除して何を残すかは`.github/scripts/cleanup-prereleases.sh`の冒頭に書いてある。
+
+on:
+  # 安定版は手動で作成するので`release`イベントが発火する。
+  # prerelease.ymlがGITHUB_TOKENで作るテスト版では発火しないが、手動で作った
+  # プレリリースでは発火するため、ジョブの`if`で安定版だけに絞る。
+  release:
+    types: [published]
+  # 一覧だけを確かめたい場合と、取りこぼしを掃除したい場合のために手動でも実行できる
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '削除せず、対象の一覧だけを出す'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    name: cleanup
+    if: github.event_name != 'release' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    permissions:
+      # リリースとタグの削除に必要
+      contents: write
+    outputs:
+      deleted: ${{ steps.cleanup.outputs.deleted }}
+      latest: ${{ steps.cleanup.outputs.latest }}
+    # 同時に2つ走ると、片方が消したものをもう片方が消そうとして失敗する。
+    #
+    # prerelease.ymlの`prerelease`グループには入れない。待機できる実行は1件だけなので、
+    # 同じグループに入ると、この掃除が待機中のプレリリース作成を取り消してしまう。
+    # 別のグループでも採番とは競合しない。採番が数えるのは最新の安定版より新しい
+    # テスト版だけで、それは削除の対象外だからである。
+    concurrency:
+      group: cleanup-prerelease
+      cancel-in-progress: false
+    steps:
+      # スクリプトを取得するためだけのチェックアウト。タグとリリースはAPIから読む
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Delete superseded pre-releases
+        id: cleanup
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          # 安定版の公開を契機とする実行では常に削除する。
+          # 手動実行では入力に従い、既定は一覧だけにする。
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: .github/scripts/cleanup-prereleases.sh
+
+  # テスト版を削除したことをVPMリスティングリポジトリへ通知し、リスティングを再生成する。
+  # 通知に必要なsecretと、`inherit`を使わない理由はrelease.ymlの同名ジョブに書いてある。
+  #
+  # リスティングは再生成のたびに、その時点で存在するリリースのzipを列挙して作られる。
+  # 通知しないと、次のリリースで再生成されるまで、削除済みのzipを指すURLが
+  # リスティングに残り、そのテスト版を導入しようとした利用者のダウンロードが失敗する。
+  #
+  # 安定版の公開ではrelease.ymlも同じ通知を送る。どちらが先でも結果は変わらない。
+  # 再生成は現在のリリースを読み直すだけであり、リスティング側は実行中の再生成を
+  # 取り消して新しい通知でやり直すからである。
+  notify-listing:
+    name: notify-listing
+    needs: cleanup
+    # 何も削除していなければリスティングは変わらない
+    if: needs.cleanup.outputs.deleted != '0' && needs.cleanup.outputs.deleted != ''
+    # 呼び出された再利用可能ワークフローは呼び出し元の`GITHUB_TOKEN`を受け取る。
+    # 通知はvcc-vpm側へ`LISTING_DISPATCH_TOKEN`を使って行われ`GITHUB_TOKEN`は
+    # 使わないので、権限は全て落とす。
+    permissions: {}
+    uses: limit7412/vcc-vpm/.github/workflows/notify-listing.yml@main
+    with:
+      # デフォルトを持たない必須入力。`uses:`の参照先と同じリポジトリを指すこと。
+      listing-repo: limit7412/vcc-vpm
+      # 通知先がログへ出すだけの値。削除には対応するタグが1つに決まらないので、
+      # 境界にした最新の安定版を渡す。
+      tag: ${{ needs.cleanup.outputs.latest }}
+    secrets:
+      LISTING_DISPATCH_TOKEN: ${{ secrets.LISTING_DISPATCH_TOKEN }}
