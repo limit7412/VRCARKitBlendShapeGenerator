@@ -23,6 +23,8 @@ namespace ARKitBlendShapeGenerator.Tests
                 MouthOpenLimit = 1.0f,
                 PupilConstrictIntensity = 1.0f,
                 PupilDilationIntensity = 1.0f,
+                PupilOnlyConstrictIntensity = 1.0f,
+                PupilOnlyDilationIntensity = 1.0f,
                 EnableLeftRightSplit = true,
                 OverwriteExisting = false,
                 EnableProceduralMouthShapes = false,
@@ -57,6 +59,8 @@ namespace ARKitBlendShapeGenerator.Tests
         [TestCase("MouthOpenLimit")]
         [TestCase("PupilConstrictIntensity")]
         [TestCase("PupilDilationIntensity")]
+        [TestCase("PupilOnlyConstrictIntensity")]
+        [TestCase("PupilOnlyDilationIntensity")]
         public void CompareWith_ReturnsContinuous_WhenOnlyASliderValueChanged(string changedField)
         {
             var current = CreateSnapshot();
@@ -83,11 +87,42 @@ namespace ARKitBlendShapeGenerator.Tests
                 case "PupilDilationIntensity":
                     current.PupilDilationIntensity -= 0.1f;
                     break;
+                case "PupilOnlyConstrictIntensity":
+                    current.PupilOnlyConstrictIntensity -= 0.1f;
+                    break;
+                case "PupilOnlyDilationIntensity":
+                    current.PupilOnlyDilationIntensity -= 0.1f;
+                    break;
             }
 
             Assert.That(
                 current.CompareWith(CreateSnapshot()),
                 Is.EqualTo(PreviewSettingsChange.Continuous));
+        }
+
+        [TestCase("UsePupilOnlyShapes")]
+        [TestCase("PupilOnlyConstrictSource")]
+        [TestCase("PupilOnlyDilationSource")]
+        public void CompareWith_ReturnsStructural_WhenThePupilSourceChanged(string changedField)
+        {
+            // 元にするシェイプキーが変わると、生成されるキーの形そのものが変わる
+            var current = CreateSnapshot();
+            switch (changedField)
+            {
+                case "UsePupilOnlyShapes":
+                    current.UsePupilOnlyShapes = !current.UsePupilOnlyShapes;
+                    break;
+                case "PupilOnlyConstrictSource":
+                    current.PupilOnlyConstrictSource = "eye_pupil_small";
+                    break;
+                case "PupilOnlyDilationSource":
+                    current.PupilOnlyDilationSource = "eye_pupil_big";
+                    break;
+            }
+
+            Assert.That(
+                current.CompareWith(CreateSnapshot()),
+                Is.EqualTo(PreviewSettingsChange.Structural));
         }
 
         [Test]

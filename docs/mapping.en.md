@@ -192,8 +192,8 @@ Their canonical name is the key name itself, which is not an ARKit name, so they
 
 | Key | Method | Description |
 |---|---|---|
-| EyeConstrictLeft / Right | Automatic mapping | The first found of `瞳小`, `瞳孔小`, `瞳縮小`, `pupil_small`, `Pupil_Small`, `PupilSmall` is split into left and right. `Pupil Constrict Intensity` is applied |
-| EyeDilationLeft / Right | Automatic mapping | The first found of `瞳大`, `瞳孔大`, `瞳拡大`, `pupil_big`, `pupil_large`, `Pupil_Big`, `PupilBig` is split into left and right. `Pupil Dilation Intensity` is applied |
+| EyeConstrictLeft / Right | Automatic mapping | While `Use Pupil-Only Shape Keys If Present` is on, a pupil-only shape key is searched in the order of the specified constrict shape key, `eye_pupil_small`, `pupil_small`, `doukou_small`, `eye_pupil_size_small`, `EYEO_A_SMALL`, `EYEO_CENTER_SMALL`, `pupul_small`, and `Pupil-Only Constrict Intensity` is applied. When none is found, or while the setting is off, the first found of `瞳小`, `瞳孔小`, `瞳縮小`, `pupil_small`, `Pupil_Small`, `PupilSmall` is used and `Pupil Constrict Intensity` is applied. Either way it is split into left and right |
+| EyeDilationLeft / Right | Automatic mapping | While `Use Pupil-Only Shape Keys If Present` is on, a pupil-only shape key is searched in the order of the specified dilation shape key, `eye_pupil_big`, `pupil_big`, `doukou_big`, `eye_pupil_size_big`, `EYEO_A_LARGE`, `EYEO_CENTER_LARGE`, `pupil_large`, and `Pupil-Only Dilation Intensity` is applied. When none is found, or while the setting is off, the first found of `瞳大`, `瞳孔大`, `瞳拡大`, `pupil_big`, `pupil_large`, `Pupil_Big`, `PupilBig` is used and `Pupil Dilation Intensity` is applied. Either way it is split into left and right |
 | JawBackward | Procedural generation | Moves the lower-lip side backward (the opposite of `jawForward`) |
 | LipSuckCornerLeft / Right | Procedural generation | Pulls the mouth corner toward the center of the mouth and inward |
 | MouthUpperDeepenLeft / Right | Procedural generation | Pushes the upper-lip side inward |

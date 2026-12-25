@@ -121,17 +121,50 @@ msgstr "Additionally generate blend shapes for the Unified Expressions keys that
 msgid "inspector.generate_ue_only.note"
 msgstr "When the mesh has pupil shrink/enlarge shape keys (瞳小, 瞳大 and so on), EyeConstrict and EyeDilation are generated, split into left and right.\nWhen Procedural Mouth Generation is on, JawBackward, LipSuckCorner, MouthUpperDeepen and MouthTightener are generated as well.\nWhen the mesh also has a tongue-out shape key (the source of tongueOut, or an existing tongueOut / TongueOut), the 11 tongue direction and shape keys (TongueUp, TongueRoll and so on) are generated under the same setting.\nA key that already has a blend shape on the mesh differing only in letter case is assigned to the Blendshapes Set as is, and is not generated again.\nThe remaining keys (nose, cheek, throat and so on) are not generated automatically. Target them from a custom mapping."
 
+msgid "prop.use_pupil_only_shapes"
+msgstr "Use Pupil-Only Shape Keys If Present"
+
+msgid "prop.use_pupil_only_shapes.tooltip"
+msgstr "When the mesh has shape keys that move only the pupils (eye_pupil_small, pupil_big and so on), they are used as the source of EyeConstrict and EyeDilation in preference to the ones that scale the whole iris (瞳小, 瞳大). The iris keeps its size, so the eyes look the same while the pupils move. Avatars without pupil-only shape keys use 瞳小 and 瞳大. Newly added components start with this on; components from before the update stay off."
+
+msgid "prop.pupil_only_constrict_source"
+msgstr "Constrict Shape Key"
+
+msgid "prop.pupil_only_constrict_source.tooltip"
+msgstr "Shape key that shrinks only the pupils. Left empty, names such as eye_pupil_small and pupil_small are searched. Specify it here for an avatar that uses another name."
+
+msgid "prop.pupil_only_dilation_source"
+msgstr "Dilation Shape Key"
+
+msgid "prop.pupil_only_dilation_source.tooltip"
+msgstr "Shape key that enlarges only the pupils. Left empty, names such as eye_pupil_big and pupil_big are searched. Specify it here for an avatar that uses another name."
+
+msgid "prop.pupil_only_constrict_intensity"
+msgstr "Pupil-Only Constrict Intensity"
+
+msgid "prop.pupil_only_constrict_intensity.tooltip"
+msgstr "EyeConstrict made from a pupil-only shape key is generated at this ratio of the source shape key (0.5 = 50%). When it is made from a shape key that scales the whole iris, Pupil Constrict Intensity below is used instead."
+
+msgid "prop.pupil_only_dilation_intensity"
+msgstr "Pupil-Only Dilation Intensity"
+
+msgid "prop.pupil_only_dilation_intensity.tooltip"
+msgstr "EyeDilation made from a pupil-only shape key is generated at this ratio of the source shape key (0.5 = 50%). Lower the value on an avatar whose pupils grow past the iris. When it is made from a shape key that scales the whole iris, Pupil Dilation Intensity below is used instead."
+
+msgid "pupil_only_source.auto"
+msgstr "(search by name)"
+
 msgid "prop.pupil_constrict_intensity"
 msgstr "Pupil Constrict Intensity"
 
 msgid "prop.pupil_constrict_intensity.tooltip"
-msgstr "How far the pupils shrink at their smallest. EyeConstrict made by auto mapping is generated at this ratio of the source shape key (0.5 = 50%), so the pupils do not shrink too far when the tracker value reaches its maximum. Only used while Also Generate UE-Only Blend Shapes takes effect. Custom mappings and existing shape keys are not affected."
+msgstr "How far the eyes shrink at their smallest when made from a shape key that scales the whole iris (瞳小 and so on). EyeConstrict made by auto mapping is generated at this ratio of the source shape key (0.3 = 30%), so the eyes do not shrink too far when the tracker value reaches its maximum. Only used while Also Generate UE-Only Blend Shapes takes effect. Custom mappings and existing shape keys are not affected. Newly added components start at 0.3; components from before the update stay at 1."
 
 msgid "prop.pupil_dilation_intensity"
 msgstr "Pupil Dilation Intensity"
 
 msgid "prop.pupil_dilation_intensity.tooltip"
-msgstr "How far the pupils open at their largest. EyeDilation made by auto mapping is generated at this ratio of the source shape key (0.5 = 50%), so the pupils do not grow too far when the tracker value reaches its maximum. Only used while Also Generate UE-Only Blend Shapes takes effect. Custom mappings and existing shape keys are not affected."
+msgstr "How far the eyes open at their largest when made from a shape key that scales the whole iris (瞳大 and so on). EyeDilation made by auto mapping is generated at this ratio of the source shape key (0.3 = 30%), so the eyes do not grow too far when the tracker value reaches its maximum. Only used while Also Generate UE-Only Blend Shapes takes effect. Custom mappings and existing shape keys are not affected. Newly added components start at 0.3; components from before the update stay at 1."
 
 msgid "enum.naming.arkit"
 msgstr "ARKit"

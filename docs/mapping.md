@@ -192,8 +192,8 @@ Kx VRC NativeFT Managerが、本ツールのコンポーネントを付けてい
 
 | キー | 生成方法 | 内容 |
 |---|---|---|
-| EyeConstrictLeft / Right | 自動マッピング | `瞳小`、`瞳孔小`、`瞳縮小`、`pupil_small`、`Pupil_Small`、`PupilSmall` のうち最初に見つかったものを左右に分割する。`Pupil Constrict Intensity` を掛ける |
-| EyeDilationLeft / Right | 自動マッピング | `瞳大`、`瞳孔大`、`瞳拡大`、`pupil_big`、`pupil_large`、`Pupil_Big`、`PupilBig` のうち最初に見つかったものを左右に分割する。`Pupil Dilation Intensity` を掛ける |
+| EyeConstrictLeft / Right | 自動マッピング | `Use Pupil-Only Shape Keys If Present` がオンなら、指定した縮小のシェイプキー、`eye_pupil_small`、`pupil_small`、`doukou_small`、`eye_pupil_size_small`、`EYEO_A_SMALL`、`EYEO_CENTER_SMALL`、`pupul_small` の順に黒目のシェイプキーを探し、`Pupil-Only Constrict Intensity` を掛ける。見つからないときとオフのときは、`瞳小`、`瞳孔小`、`瞳縮小`、`pupil_small`、`Pupil_Small`、`PupilSmall` のうち最初に見つかったものを使い、`Pupil Constrict Intensity` を掛ける。どちらも左右に分割する |
+| EyeDilationLeft / Right | 自動マッピング | `Use Pupil-Only Shape Keys If Present` がオンなら、指定した拡大のシェイプキー、`eye_pupil_big`、`pupil_big`、`doukou_big`、`eye_pupil_size_big`、`EYEO_A_LARGE`、`EYEO_CENTER_LARGE`、`pupil_large` の順に黒目のシェイプキーを探し、`Pupil-Only Dilation Intensity` を掛ける。見つからないときとオフのときは、`瞳大`、`瞳孔大`、`瞳拡大`、`pupil_big`、`pupil_large`、`Pupil_Big`、`PupilBig` のうち最初に見つかったものを使い、`Pupil Dilation Intensity` を掛ける。どちらも左右に分割する |
 | JawBackward | 手続き的生成 | 下唇側を後方へ動かす（`jawForward` の逆向き） |
 | LipSuckCornerLeft / Right | 手続き的生成 | 口角を口の中心へ寄せ、奥へ引く |
 | MouthUpperDeepenLeft / Right | 手続き的生成 | 上唇側を奥へ押し込む |

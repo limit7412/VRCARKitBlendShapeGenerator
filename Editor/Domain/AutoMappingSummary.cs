@@ -101,7 +101,7 @@ namespace ARKitBlendShapeGenerator.Domain
         {
             // UE専用キーは設定がオンのときだけ生成されるが、一覧は参照用なので設定によらず載せる
             var mappings = AutoMappingTables.ForDisplay(version);
-            mappings.AddRange(UnifiedExpressionsOnlyTable.GetMappings());
+            mappings.AddRange(UnifiedExpressionsOnlyTable.GetMappings(PupilSourceSettings.AllCandidates));
 
             var proceduralTargets = new List<string>(ProceduralMouthShapeGenerator.TargetShapeNames);
             proceduralTargets.AddRange(ProceduralMouthShapeGenerator.UnifiedExpressionsOnlyTargetShapeNames);

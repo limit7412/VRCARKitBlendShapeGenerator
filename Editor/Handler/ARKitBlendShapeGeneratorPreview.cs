@@ -302,6 +302,11 @@ namespace ARKitBlendShapeGenerator.Handler
                     MouthOpenLimit = context.Observe(component, c => c.mouthOpenLimit),
                     PupilConstrictIntensity = context.Observe(component, c => c.pupilConstrictIntensity),
                     PupilDilationIntensity = context.Observe(component, c => c.pupilDilationIntensity),
+                    PupilOnlyConstrictIntensity = context.Observe(component, c => c.pupilOnlyConstrictIntensity),
+                    PupilOnlyDilationIntensity = context.Observe(component, c => c.pupilOnlyDilationIntensity),
+                    UsePupilOnlyShapes = context.Observe(component, c => c.usePupilOnlyShapes),
+                    PupilOnlyConstrictSource = context.Observe(component, c => c.pupilOnlyConstrictSource),
+                    PupilOnlyDilationSource = context.Observe(component, c => c.pupilOnlyDilationSource),
                     MouthCancellationSignature = PreviewSettingsSnapshot.BuildMouthCancellationSignature(
                         component.mouthCancellationSources,
                         component.mouthCancellationTargets),

@@ -199,6 +199,150 @@ namespace ARKitBlendShapeGenerator.Tests
             AssertDelta(target, "EyeDilationRight", 1, Vector3.down * 0.4f);
         }
 
+        private static PupilSourceSettings PupilOnly(string constrictSource = null, string dilationSource = null)
+        {
+            return new PupilSourceSettings
+            {
+                UsePupilOnlyShapes = true,
+                ConstrictSource = constrictSource,
+                DilationSource = dilationSource,
+            };
+        }
+
+        [Test]
+        public void Generate_PrefersPupilOnlyShape_OverWholeIrisShape()
+        {
+            // 黒目のシェイプキーを持つアバターの多くは「瞳小」も持つ。並びの後ろにある黒目のものを選ぶ
+            var source = MouthMesh()
+                .AddShape("瞳小", UniformDeltas(Vector3.up))
+                .AddShape("eye_pupil_small", UniformDeltas(Vector3.right));
+            var target = MouthMesh()
+                .AddShape("瞳小", UniformDeltas(Vector3.up))
+                .AddShape("eye_pupil_small", UniformDeltas(Vector3.right));
+            var options = CreateOptions(BlendShapeNaming.UnifiedExpressions, procedural: false);
+            options.PupilSources = PupilOnly();
+
+            BlendShapeGenerationEngine.Generate(
+                source, target, null, UnifiedExpressionsOnlyTable.GetMappings(options.PupilSources), options, null);
+
+            AssertDelta(target, "EyeConstrictLeft", 0, Vector3.right);
+            AssertDelta(target, "EyeConstrictRight", 1, Vector3.right);
+        }
+
+        [Test]
+        public void Generate_UsesWholeIrisShape_WhenPupilOnlyShapesAreNotUsed()
+        {
+            var source = MouthMesh()
+                .AddShape("瞳小", UniformDeltas(Vector3.up))
+                .AddShape("eye_pupil_small", UniformDeltas(Vector3.right));
+            var target = MouthMesh()
+                .AddShape("瞳小", UniformDeltas(Vector3.up))
+                .AddShape("eye_pupil_small", UniformDeltas(Vector3.right));
+            var options = CreateOptions(BlendShapeNaming.UnifiedExpressions, procedural: false);
+
+            BlendShapeGenerationEngine.Generate(
+                source, target, null, UnifiedExpressionsOnlyTable.GetMappings(options.PupilSources), options, null);
+
+            AssertDelta(target, "EyeConstrictLeft", 0, Vector3.up);
+        }
+
+        [Test]
+        public void Generate_FallsBackToWholeIrisShape_WhenTheMeshHasNoPupilOnlyShape()
+        {
+            var source = MouthMesh().AddShape("瞳大", UniformDeltas(Vector3.down));
+            var target = MouthMesh().AddShape("瞳大", UniformDeltas(Vector3.down));
+            var options = CreateOptions(BlendShapeNaming.UnifiedExpressions, procedural: false);
+            options.PupilSources = PupilOnly();
+
+            BlendShapeGenerationEngine.Generate(
+                source, target, null, UnifiedExpressionsOnlyTable.GetMappings(options.PupilSources), options, null);
+
+            AssertDelta(target, "EyeDilationLeft", 0, Vector3.down);
+        }
+
+        [Test]
+        public void Generate_UsesTheSpecifiedPupilShape_BeforeTheCommonNames()
+        {
+            var source = MouthMesh()
+                .AddShape("eye_pupil_big", UniformDeltas(Vector3.right))
+                .AddShape("my_pupil", UniformDeltas(Vector3.forward));
+            var target = MouthMesh()
+                .AddShape("eye_pupil_big", UniformDeltas(Vector3.right))
+                .AddShape("my_pupil", UniformDeltas(Vector3.forward));
+            var options = CreateOptions(BlendShapeNaming.UnifiedExpressions, procedural: false);
+            options.PupilSources = PupilOnly(dilationSource: "my_pupil");
+
+            BlendShapeGenerationEngine.Generate(
+                source, target, null, UnifiedExpressionsOnlyTable.GetMappings(options.PupilSources), options, null);
+
+            AssertDelta(target, "EyeDilationLeft", 0, Vector3.forward);
+        }
+
+        [Test]
+        public void Generate_SearchesTheCommonNames_WhenTheSpecifiedPupilShapeIsMissing()
+        {
+            var source = MouthMesh().AddShape("eye_pupil_big", UniformDeltas(Vector3.right));
+            var target = MouthMesh().AddShape("eye_pupil_big", UniformDeltas(Vector3.right));
+            var options = CreateOptions(BlendShapeNaming.UnifiedExpressions, procedural: false);
+            options.PupilSources = PupilOnly(dilationSource: "renamed_away");
+
+            BlendShapeGenerationEngine.Generate(
+                source, target, null, UnifiedExpressionsOnlyTable.GetMappings(options.PupilSources), options, null);
+
+            AssertDelta(target, "EyeDilationLeft", 0, Vector3.right);
+        }
+
+        [Test]
+        public void Generate_ScalesPupilOnlyShapes_ByTheirOwnIntensity()
+        {
+            // 黒目だけのシェイプキーと虹彩ごとのシェイプキーは、同じ割合でも見た目の変化が違うので強さを分ける
+            var source = MouthMesh()
+                .AddShape("eye_pupil_small", UniformDeltas(Vector3.up))
+                .AddShape("瞳大", UniformDeltas(Vector3.down));
+            var target = MouthMesh()
+                .AddShape("eye_pupil_small", UniformDeltas(Vector3.up))
+                .AddShape("瞳大", UniformDeltas(Vector3.down));
+            var options = CreateOptions(BlendShapeNaming.UnifiedExpressions, procedural: false);
+            options.PupilSources = PupilOnly();
+            options.PupilOnlyConstrictIntensity = 0.5f;
+            options.PupilConstrictIntensity = 0.3f;
+            options.PupilOnlyDilationIntensity = 0.5f;
+            options.PupilDilationIntensity = 0.3f;
+
+            BlendShapeGenerationEngine.Generate(
+                source, target, null, UnifiedExpressionsOnlyTable.GetMappings(options.PupilSources), options, null);
+
+            AssertDelta(target, "EyeConstrictLeft", 0, Vector3.up * 0.5f);
+            AssertDelta(target, "EyeDilationLeft", 0, Vector3.down * 0.3f);
+        }
+
+        [Test]
+        public void Generate_ScalesTheSpecifiedPupilShape_ByThePupilOnlyIntensity()
+        {
+            var source = MouthMesh().AddShape("my_pupil", UniformDeltas(Vector3.up));
+            var target = MouthMesh().AddShape("my_pupil", UniformDeltas(Vector3.up));
+            var options = CreateOptions(BlendShapeNaming.UnifiedExpressions, procedural: false);
+            options.PupilSources = PupilOnly(constrictSource: "my_pupil");
+            options.PupilOnlyConstrictIntensity = 0.5f;
+            options.PupilConstrictIntensity = 0.3f;
+
+            BlendShapeGenerationEngine.Generate(
+                source, target, null, UnifiedExpressionsOnlyTable.GetMappings(options.PupilSources), options, null);
+
+            AssertDelta(target, "EyeConstrictLeft", 0, Vector3.up * 0.5f);
+        }
+
+        [Test]
+        public void GetMappings_WithoutPupilOnlyShapes_KeepsTheNamesFromBeforeTheSetting()
+        {
+            var constrict = UnifiedExpressionsOnlyTable.GetMappings()
+                .First(mapping => mapping.arkitName == "EyeConstrictLeft");
+
+            Assert.That(
+                constrict.sources[0].names,
+                Is.EqualTo(new[] { "瞳小", "瞳孔小", "瞳縮小", "pupil_small", "Pupil_Small", "PupilSmall" }));
+        }
+
         [Test]
         public void Generate_PupilIntensity_DoesNotScaleOtherShapes()
         {

@@ -30,14 +30,37 @@ namespace ARKitBlendShapeGenerator.Tests
         }
 
         [Test]
-        public void FromComponent_NewComponent_WeakensOnlyPupilDilation()
+        public void FromComponent_ComponentSavedBeforeThePupilSettings_KeepsItsPupilBehaviour()
         {
+            // 瞳孔の設定を持たない保存データを読み込む。書かれていないフィールドは上書きされないので、
+            // いったんフィールド初期値と同じ値へ戻してから読み込む
             var component = CreateComponent();
+            component.usePupilOnlyShapes = default;
+            component.pupilConstrictIntensity = 1.0f;
+            component.pupilDilationIntensity = 1.0f;
+            JsonUtility.FromJsonOverwrite("{\"intensityMultiplier\":1.0}", component);
 
             var options = BlendShapeGenerationOptions.FromComponent(component);
 
+            Assert.That(options.PupilSources.UsePupilOnlyShapes, Is.False);
             Assert.That(options.PupilConstrictIntensity, Is.EqualTo(1.0f));
-            Assert.That(options.PupilDilationIntensity, Is.EqualTo(0.7f));
+            Assert.That(options.PupilDilationIntensity, Is.EqualTo(1.0f));
+        }
+
+        [Test]
+        public void FromComponent_ComponentAddedInEditor_PrefersPupilOnlyShapesAndWeakensWholeIrisOnes()
+        {
+            _gameObject = new GameObject("Avatar");
+            // エディタでコンポーネントを追加したときと同じ経路（Resetが呼ばれる）
+            var component = UnityEditor.ObjectFactory.AddComponent<ARKitBlendShapeGeneratorComponent>(_gameObject);
+
+            var options = BlendShapeGenerationOptions.FromComponent(component);
+
+            Assert.That(options.PupilSources.UsePupilOnlyShapes, Is.True);
+            Assert.That(options.PupilConstrictIntensity, Is.EqualTo(0.3f));
+            Assert.That(options.PupilDilationIntensity, Is.EqualTo(0.3f));
+            Assert.That(options.PupilOnlyConstrictIntensity, Is.EqualTo(1.0f));
+            Assert.That(options.PupilOnlyDilationIntensity, Is.EqualTo(1.0f));
         }
 
         [Test]
@@ -54,6 +77,11 @@ namespace ARKitBlendShapeGenerator.Tests
             component.mouthOpenLimit = 0.6f;
             component.pupilConstrictIntensity = 0.4f;
             component.pupilDilationIntensity = 0.7f;
+            component.usePupilOnlyShapes = true;
+            component.pupilOnlyConstrictSource = "small";
+            component.pupilOnlyDilationSource = "big";
+            component.pupilOnlyConstrictIntensity = 0.9f;
+            component.pupilOnlyDilationIntensity = 0.5f;
             component.debugMode = true;
 
             var options = BlendShapeGenerationOptions.FromComponent(component);
@@ -68,6 +96,11 @@ namespace ARKitBlendShapeGenerator.Tests
             Assert.That(options.MouthOpenLimit, Is.EqualTo(0.6f));
             Assert.That(options.PupilConstrictIntensity, Is.EqualTo(0.4f));
             Assert.That(options.PupilDilationIntensity, Is.EqualTo(0.7f));
+            Assert.That(options.PupilSources.UsePupilOnlyShapes, Is.True);
+            Assert.That(options.PupilSources.ConstrictSource, Is.EqualTo("small"));
+            Assert.That(options.PupilSources.DilationSource, Is.EqualTo("big"));
+            Assert.That(options.PupilOnlyConstrictIntensity, Is.EqualTo(0.9f));
+            Assert.That(options.PupilOnlyDilationIntensity, Is.EqualTo(0.5f));
             Assert.That(options.Debug, Is.True);
         }
 

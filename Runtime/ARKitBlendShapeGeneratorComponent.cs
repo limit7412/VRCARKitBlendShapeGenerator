@@ -54,17 +54,30 @@ namespace ARKitBlendShapeGenerator
         [Tooltip("Additionally generate blend shapes for the Unified Expressions keys that have no ARKit counterpart (pupil, cheek suck, tongue, etc.), by name matching, auto mapping and procedural generation. Only takes effect while Output Naming is Unified Expressions or Both. Custom mappings that target these names are generated regardless of this setting")]
         public bool generateUnifiedExpressionsOnlyShapes = false;
 
-        [Tooltip("Intensity of the pupil constriction. EyeConstrictLeft/Right made by auto mapping are generated at this ratio of the source shape (0.5 = 50%), so the pupils do not shrink too far when the tracker value reaches its maximum. Custom mappings and existing blend shapes are not affected")]
+        [Tooltip("Use shape keys that move only the pupils (eye_pupil_small, pupil_big and so on) as the source of EyeConstrict / EyeDilation when the mesh has them, in preference to the ones that scale the whole iris (瞳小, 瞳大). Avatars without such shape keys fall back to the whole-iris ones")]
+        public bool usePupilOnlyShapes = false;
+
+        [Tooltip("Shape key that shrinks only the pupils. Leave empty to search the common names")]
+        public string pupilOnlyConstrictSource = "";
+
+        [Tooltip("Shape key that enlarges only the pupils. Leave empty to search the common names")]
+        public string pupilOnlyDilationSource = "";
+
+        [Tooltip("Intensity of the pupil constriction when it is made from a pupil-only shape key (0.5 = 50% of the source shape)")]
         [Range(0f, 1f)]
-        // 縮小を弱めていないのは、基準にできる大きさが無いから。3体のアバターをUnityで描画して測ると、
-        // 縮小のシェイプキー（瞳小）の最大での瞳の大きさは、平常の0.15倍、0.45倍、0.68倍とばらついた
+        public float pupilOnlyConstrictIntensity = 1.0f;
+
+        [Tooltip("Intensity of the pupil dilation when it is made from a pupil-only shape key (0.5 = 50% of the source shape)")]
+        [Range(0f, 1f)]
+        public float pupilOnlyDilationIntensity = 1.0f;
+
+        [Tooltip("Intensity of the pupil constriction when it is made from a shape key that scales the whole iris (瞳小 and so on). EyeConstrictLeft/Right made by auto mapping are generated at this ratio of the source shape (0.3 = 30%), so the eyes do not shrink too far when the tracker value reaches its maximum. Custom mappings and existing blend shapes are not affected")]
+        [Range(0f, 1f)]
         public float pupilConstrictIntensity = 1.0f;
 
-        [Tooltip("Intensity of the pupil dilation. EyeDilationLeft/Right made by auto mapping are generated at this ratio of the source shape (0.5 = 50%), so the pupils do not grow too far when the tracker value reaches its maximum. Custom mappings and existing blend shapes are not affected")]
+        [Tooltip("Intensity of the pupil dilation when it is made from a shape key that scales the whole iris (瞳大 and so on). EyeDilationLeft/Right made by auto mapping are generated at this ratio of the source shape (0.3 = 30%), so the eyes do not grow too far when the tracker value reaches its maximum. Custom mappings and existing blend shapes are not affected")]
         [Range(0f, 1f)]
-        // 0.7は実測から決めた。拡大のシェイプキー（瞳大）の最大での瞳の大きさは、基準にした2体が
-        // どちらも平常の1.10倍で、もう1体は1.15倍だった。1.15倍のアバターを1.10倍に揃える割合が約0.7になる
-        public float pupilDilationIntensity = 0.7f;
+        public float pupilDilationIntensity = 1.0f;
 
         [Tooltip("Write a Blendshapes Set for VRChat's native face tracking into the Avatar Descriptor at build time, mapping each tracking key to the generated blend shapes, and register the target mesh as a face tracking mesh. Requires a VRChat SDK with native face tracking; on older SDKs nothing is written")]
         public bool writeFaceTrackingBlendshapesSet = false;
@@ -102,6 +115,13 @@ namespace ARKitBlendShapeGenerator
         /// <summary>新しく追加したコンポーネントの口の開きの上限</summary>
         public const float DefaultMouthOpenLimit = 0.8f;
 
+        /// <summary>
+        /// 新しく追加したコンポーネントの、虹彩ごと動かすシェイプキー（瞳小・瞳大）から作る瞳孔の強さ。
+        /// 虹彩ごと縮むと白目が増えて表情まで変わって見えるので、元のシェイプキーの3割に抑える。
+        /// 3割は、瞳の大きさがわずかにしか変わらないアバターの見え方に合わせて決めた
+        /// </summary>
+        public const float DefaultPupilIntensity = 0.3f;
+
 #if UNITY_EDITOR
         /// <summary>
         /// Editorアセンブリ側から差し込まれるOnValidateフック
@@ -124,6 +144,13 @@ namespace ARKitBlendShapeGenerator
             // フィールドの初期値を100%にしてあるのは、mappingVersionと同じく、このフィールドを持たない
             // 既存のプレハブやシーンを読み込んだときに、これまでと同じ生成結果を保つため
             mouthOpenLimit = DefaultMouthOpenLimit;
+
+            // 新しく追加したコンポーネントは、黒目だけを動かすシェイプキーを優先し、
+            // 虹彩ごと動かすシェイプキーから作るときの強さを3割で始める。
+            // フィールドの初期値を変えていない理由は、上の2つと同じ
+            usePupilOnlyShapes = true;
+            pupilConstrictIntensity = DefaultPupilIntensity;
+            pupilDilationIntensity = DefaultPupilIntensity;
 
             // デフォルトのカスタムマッピングを追加（視線系）
             InitializeDefaultCustomMappings();

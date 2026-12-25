@@ -34,6 +34,8 @@ namespace ARKitBlendShapeGenerator.Domain
         public float MouthOpenLimit { get; set; }
         public float PupilConstrictIntensity { get; set; }
         public float PupilDilationIntensity { get; set; }
+        public float PupilOnlyConstrictIntensity { get; set; }
+        public float PupilOnlyDilationIntensity { get; set; }
 
         // 1回の操作で1度だけ変わる値
         public bool EnableLeftRightSplit { get; set; }
@@ -43,6 +45,9 @@ namespace ARKitBlendShapeGenerator.Domain
         public BlendShapeNaming OutputNaming { get; set; }
         public bool GenerateUnifiedExpressionsOnlyShapes { get; set; }
         public AutoMappingVersion MappingVersion { get; set; }
+        public bool UsePupilOnlyShapes { get; set; }
+        public string PupilOnlyConstrictSource { get; set; }
+        public string PupilOnlyDilationSource { get; set; }
         public int MouthCancellationSignature { get; set; }
         public int CustomMappingsSignature { get; set; }
         public int TargetRendererInstanceId { get; set; }
@@ -67,6 +72,9 @@ namespace ARKitBlendShapeGenerator.Domain
                 OutputNaming != other.OutputNaming ||
                 GenerateUnifiedExpressionsOnlyShapes != other.GenerateUnifiedExpressionsOnlyShapes ||
                 MappingVersion != other.MappingVersion ||
+                UsePupilOnlyShapes != other.UsePupilOnlyShapes ||
+                (PupilOnlyConstrictSource ?? string.Empty) != (other.PupilOnlyConstrictSource ?? string.Empty) ||
+                (PupilOnlyDilationSource ?? string.Empty) != (other.PupilOnlyDilationSource ?? string.Empty) ||
                 MouthCancellationSignature != other.MouthCancellationSignature ||
                 CustomMappingsSignature != other.CustomMappingsSignature ||
                 TargetRendererInstanceId != other.TargetRendererInstanceId)
@@ -80,7 +88,9 @@ namespace ARKitBlendShapeGenerator.Domain
                 !Mathf.Approximately(MouthCancellationStrength, other.MouthCancellationStrength) ||
                 !Mathf.Approximately(MouthOpenLimit, other.MouthOpenLimit) ||
                 !Mathf.Approximately(PupilConstrictIntensity, other.PupilConstrictIntensity) ||
-                !Mathf.Approximately(PupilDilationIntensity, other.PupilDilationIntensity))
+                !Mathf.Approximately(PupilDilationIntensity, other.PupilDilationIntensity) ||
+                !Mathf.Approximately(PupilOnlyConstrictIntensity, other.PupilOnlyConstrictIntensity) ||
+                !Mathf.Approximately(PupilOnlyDilationIntensity, other.PupilOnlyDilationIntensity))
             {
                 return PreviewSettingsChange.Continuous;
             }

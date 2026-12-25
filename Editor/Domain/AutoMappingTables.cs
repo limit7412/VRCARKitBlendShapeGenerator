@@ -48,11 +48,12 @@ namespace ARKitBlendShapeGenerator.Domain
         public static List<ARKitMapping> WithUnifiedExpressionsOnly(
             List<ARKitMapping> mappings,
             BlendShapeNaming naming,
-            bool generateUnifiedExpressionsOnlyShapes)
+            bool generateUnifiedExpressionsOnlyShapes,
+            PupilSourceSettings pupilSources = null)
         {
             if (UnifiedExpressionsOnlyTable.IsGenerationEnabled(naming, generateUnifiedExpressionsOnlyShapes))
             {
-                mappings.AddRange(UnifiedExpressionsOnlyTable.GetMappings());
+                mappings.AddRange(UnifiedExpressionsOnlyTable.GetMappings(pupilSources));
             }
 
             return mappings;
